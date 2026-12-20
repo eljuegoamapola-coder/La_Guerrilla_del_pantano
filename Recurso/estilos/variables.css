@@ -1,0 +1,37 @@
+:root {
+  color-scheme: dark;
+
+  --fondo: #0c1511;
+  --fondo-elevado: #101d16;
+  --panel: #14231b;
+  --panel-2: #192b21;
+  --panel-3: #21382b;
+  --borde: #2b4636;
+  --borde-suave: rgba(121, 161, 133, 0.18);
+  --borde-fuerte: #3e624b;
+
+  --texto: #edf5ef;
+  --texto-suave: #a6bbac;
+  --texto-tenue: #758d7d;
+
+  --acento: #e2ae4a;
+  --acento-claro: #f4d489;
+  --acento-oscuro: #8b6520;
+  --verde: #79c985;
+  --verde-oscuro: #234a2f;
+  --exito: #83d59a;
+  --aviso: #e8b75a;
+  --peligro: #e06a61;
+  --peligro-oscuro: #4a211f;
+
+  --sombra: 0 12px 32px rgba(0, 0, 0, 0.28);
+  --sombra-suave: 0 4px 14px rgba(0, 0, 0, 0.2);
+  --radio: 10px;
+  --radio-pequeno: 7px;
+
+  --fuente: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --fuente-mono: "JetBrains Mono", "Cascadia Code", "Fira Code", Consolas, monospace;
+
+  --alto-barra-superior: auto;
+  --alto-barra-estado: 32px;
+}

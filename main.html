@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0f1c15" />
+    <meta
+      name="description"
+      content="Editor de plantillas del juego de mesa La Guerrilla del pantano."
+    />
+    <title>La Guerrilla del pantano · Editor de mapas</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%90%B8%3C/text%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="./Recurso/estilos/variables.css" />
+    <link rel="stylesheet" href="./Recurso/estilos/base.css" />
+    <link rel="stylesheet" href="./Recurso/estilos/layout.css" />
+    <link rel="stylesheet" href="./Recurso/estilos/componentes.css" />
+  </head>
+  <body>
+    <div id="aplicacion" class="aplicacion">
+      <div id="contenedor-barra-superior"></div>
+
+      <main class="zona-trabajo">
+        <aside class="panel panel--izquierdo" aria-label="Herramientas y terrenos">
+          <section class="seccion-panel">
+            <h2 class="panel-titulo">Herramientas</h2>
+            <div id="contenedor-herramientas"></div>
+          </section>
+
+          <section class="seccion-panel">
+            <h2 class="panel-titulo">Terrenos</h2>
+            <div id="contenedor-terrenos"></div>
+          </section>
+
+          <section class="seccion-panel seccion-panel--atajos">
+            <h2 class="panel-titulo">Atajos</h2>
+            <dl class="lista-atajos">
+              <div><dt><kbd>B</kbd></dt><dd>Pincel</dd></div>
+              <div><dt><kbd>G</kbd></dt><dd>Relleno</dd></div>
+              <div><dt><kbd>R</kbd></dt><dd>Rectángulo</dd></div>
+              <div><dt><kbd>E</kbd></dt><dd>Borrador</dd></div>
+              <div><dt><kbd>I</kbd></dt><dd>Cuentagotas</dd></div>
+              <div><dt><kbd>S</kbd></dt><dd>Seleccionar</dd></div>
+              <div><dt><kbd>C</kbd></dt><dd>Cuadrante</dd></div>
+              <div><dt><kbd>F</kbd></dt><dd>Mover fondo</dd></div>
+              <div><dt><kbd>Espacio</kbd></dt><dd>Desplazar vista</dd></div>
+              <div><dt><kbd>Ctrl</kbd>+<kbd>Z</kbd></dt><dd>Deshacer</dd></div>
+            </dl>
+          </section>
+        </aside>
+
+        <section class="area-lienzo" id="area-lienzo" aria-label="Lienzo del mapa">
+          <canvas id="lienzo-mapa" class="lienzo lienzo--mapa"></canvas>
+          <canvas id="lienzo-interaccion" class="lienzo lienzo--interaccion"></canvas>
+
+          <div id="estado-vacio" class="estado-vacio">
+            <div class="tarjeta-vacia">
+              <span class="tarjeta-vacia__icono" aria-hidden="true">🐸</span>
+              <h2>Construye el pantano</h2>
+              <p>
+                Crea una cuadrícula, pinta los terrenos y divide el mapa en cuadrantes.
+                Después podrás guardar la plantilla en JSON y reutilizarla.
+              </p>
+              <div class="botones-linea botones-linea--centrados">
+                <button class="boton boton--primario" type="button" id="btn-crear-vacio">
+                  Crear mapa
+                </button>
+                <button class="boton" type="button" id="btn-ejemplo-vacio">
+                  Cargar ejemplo
+                </button>
+                <button class="boton boton--fantasma" type="button" id="btn-importar-vacio">
+                  Importar JSON
+                </button>
+              </div>
+              <p class="texto-sutil">
+                Arrastra con el pincel para pintar. Usa la rueda para acercar y
+                <kbd>Espacio</kbd> + arrastrar para desplazarte.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <aside class="panel panel--derecho" aria-label="Cuadrantes, propiedades y validación">
+          <section id="contenedor-cuadrantes" class="seccion-panel"></section>
+          <section id="contenedor-propiedades" class="seccion-panel"></section>
+          <section id="contenedor-fondo" class="seccion-panel"></section>
+          <section id="contenedor-validacion" class="seccion-panel"></section>
+        </aside>
+      </main>
+
+      <div id="contenedor-barra-estado"></div>
+    </div>
+
+    <div id="capa-notificaciones" class="capa-notificaciones" aria-live="polite"></div>
+    <input
+      id="entrada-importar"
+      class="entrada-archivo"
+      type="file"
+      accept=".json,application/json"
+      hidden
+    />
+
+    <script type="module" src="./Script/app/arranque.js"></script>
+  </body>
+</html>
