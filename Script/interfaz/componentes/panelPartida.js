@@ -115,7 +115,7 @@ export function crearPanelPartida({ contenedor, alFinalizarOleada, alCambiarMapa
       }),
       crear('p', {
         clase: 'formulario__ayuda',
-        texto: `Al finalizar la oleada ${OLEADAS_POR_ESTACION} empieza la estación siguiente y aparecen cigüeñas. El movimiento de jugadores y cigüeñas llegará en una fase posterior.`,
+        texto: `Al pulsar Finalizar oleada se mueven las cigüeñas. Al terminar la oleada ${OLEADAS_POR_ESTACION} empieza la estación siguiente y aparecen cigüeñas. El movimiento de los jugadores llegará en una fase posterior.`,
       }),
     ),
     crear(

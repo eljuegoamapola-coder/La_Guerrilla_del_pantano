@@ -7,6 +7,7 @@
  */
 
 import assert from 'node:assert/strict';
+import { ELEMENTOS_MAPA, IDS_ELEMENTO_MAPA } from '../dominio/constantes/elementosMapa.js';
 import { IDS_TERRENO, TERRENOS } from '../dominio/constantes/terrenos.js';
 import {
   crearPreferenciasVistaIniciales,
@@ -21,9 +22,14 @@ assert.deepEqual(iniciales, {
   fondoVisible: null,
   fondoIntensidad: null,
   coloresTerreno: {},
+  elementosVisibles: {},
 });
 assert.notEqual(crearPreferenciasVistaIniciales(), iniciales);
 assert.notEqual(crearPreferenciasVistaIniciales().coloresTerreno, iniciales.coloresTerreno);
+assert.notEqual(
+  crearPreferenciasVistaIniciales().elementosVisibles,
+  iniciales.elementosVisibles,
+);
 
 // Colores hexadecimales
 assert.equal(normalizarColorHex('#abc'), '#aabbcc');
@@ -56,6 +62,13 @@ const entrada = {
     spawn_ciguena: '#ffffff',
     agua_poco_profunda: 'no-es-color',
   },
+  elementosVisibles: {
+    cuadricula: false,
+    sectores: true,
+    ciguenas: 'no',
+    desconocido: false,
+    ranas: false,
+  },
   otroCampo: 'ignorado',
 };
 
@@ -67,13 +80,22 @@ assert.deepEqual(normalizadas, {
     agua_profunda: '#112233',
     tierra: '#abcdef',
   },
+  elementosVisibles: {
+    cuadricula: false,
+    ranas: false,
+  },
 });
 assert.equal(normalizadas.coloresTerreno.agua_poco_profunda, undefined);
 assert.equal(normalizadas.coloresTerreno.desconocido, undefined);
 assert.equal(normalizadas.coloresTerreno.spawn_ciguena, undefined);
+assert.equal(normalizadas.elementosVisibles.sectores, undefined);
+assert.equal(normalizadas.elementosVisibles.desconocido, undefined);
 assert.equal(normalizadas.otroCampo, undefined);
 assert.equal(entrada.coloresTerreno.agua_profunda, '#123');
 assert.notEqual(normalizadas.coloresTerreno, entrada.coloresTerreno);
+assert.equal(entrada.elementosVisibles.ranas, false);
+assert.notEqual(normalizadas.elementosVisibles, entrada.elementosVisibles);
+assert.equal(ELEMENTOS_MAPA.length, IDS_ELEMENTO_MAPA.length);
 
 // Solo se aceptan los IDs del catálogo de terrenos
 const coloresTodos = Object.fromEntries(
@@ -92,17 +114,20 @@ assert.deepEqual(normalizarPreferenciasVista({ fondoVisible: 'sí', fondoIntensi
   fondoVisible: null,
   fondoIntensidad: null,
   coloresTerreno: {},
+  elementosVisibles: {},
 });
 assert.deepEqual(
   normalizarPreferenciasVista({
     fondoVisible: true,
     fondoIntensidad: 2,
     coloresTerreno: ['#ffffff'],
+    elementosVisibles: ['cuadricula'],
   }),
   {
     fondoVisible: true,
     fondoIntensidad: 1,
     coloresTerreno: {},
+    elementosVisibles: {},
   },
 );
 

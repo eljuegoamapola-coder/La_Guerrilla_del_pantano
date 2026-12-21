@@ -476,6 +476,80 @@ function dibujarFichaCiguena(ctx, centroX, centroY, color, escala) {
 }
 
 /**
+ * Dibuja la previsualización del próximo movimiento de cada cigüeña:
+ * oscurece con el color de su tipo, en transparencia, cada casilla de su
+ * camino (sin el origen) y marca más el destino. A zoom muy bajo dibuja solo
+ * un punto en el destino.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {Array<import('../../dominio/modelo/partida.js').Ciguena>} ciguenas
+ * @param {number} escala
+ */
+export function dibujarCaminosCiguenas(ctx, ciguenas, escala) {
+  if (!Array.isArray(ciguenas) || ciguenas.length === 0) {
+    return;
+  }
+
+  const casillaPantalla = CELDA * escala;
+  const conCamino = ciguenas.filter(
+    (ciguena) => Array.isArray(ciguena.camino) && ciguena.camino.length > 0,
+  );
+
+  if (conCamino.length === 0) {
+    return;
+  }
+
+  if (casillaPantalla < 13) {
+    ctx.save();
+
+    for (const ciguena of conCamino) {
+      const color = colorTipoCiguena(ciguena.tipo);
+      const destino = ciguena.camino[ciguena.camino.length - 1];
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(destino.x * CELDA + CELDA / 2, destino.y * CELDA + CELDA / 2, 2.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+    return;
+  }
+
+  ctx.save();
+
+  for (const ciguena of conCamino) {
+    const color = colorTipoCiguena(ciguena.tipo);
+    const ultimo = ciguena.camino.length - 1;
+
+    for (let indice = 0; indice < ciguena.camino.length; indice += 1) {
+      const paso = ciguena.camino[indice];
+      const esDestino = indice === ultimo;
+      const margen = esDestino ? 1 : 2.5;
+
+      ctx.fillStyle = conAlfa(color, esDestino ? 0.46 : 0.24);
+      ctx.fillRect(
+        paso.x * CELDA + margen,
+        paso.y * CELDA + margen,
+        CELDA - margen * 2,
+        CELDA - margen * 2,
+      );
+
+      if (esDestino) {
+        ctx.strokeStyle = conAlfa(color, 0.85);
+        ctx.lineWidth = Math.max(1.2, 2 / escala);
+        ctx.strokeRect(
+          paso.x * CELDA + margen,
+          paso.y * CELDA + margen,
+          CELDA - margen * 2,
+          CELDA - margen * 2,
+        );
+      }
+    }
+  }
+
+  ctx.restore();
+}
+
+/**
  * Dibuja las cigüeñas colocadas en el mapa con la imagen de su tipo, rotada
  * hacia su dirección y recortada para ocupar la celda sin deformarse. Si un
  * tipo no tiene imagen cargada, dibuja una ficha circular de su color.

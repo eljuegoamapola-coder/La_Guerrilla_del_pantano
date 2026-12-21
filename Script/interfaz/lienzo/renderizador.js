@@ -8,6 +8,7 @@ import { TAMANO_CELDA_BASE } from '../../dominio/constantes/limites.js';
 import { calcularCobertura, crearIndiceCuadrantes } from '../../dominio/reglas/cuadrantes.js';
 import {
   dibujarBordeMapa,
+  dibujarCaminosCiguenas,
   dibujarCeldaHover,
   dibujarCeldaSeleccionada,
   dibujarCiguenas,
@@ -173,25 +174,42 @@ export function crearRenderizador({
       }
     }
 
-    dibujarCuadrantes(
-      contextoMapa,
-      mapa,
-      estado.cuadranteSeleccionado,
-      camara.escala,
-    );
+    if (estado.mostrarSectores !== false) {
+      dibujarCuadrantes(
+        contextoMapa,
+        mapa,
+        estado.cuadranteSeleccionado,
+        camara.escala,
+      );
+    }
 
-    const indiceCuadrantes = crearIndiceCuadrantes(mapa);
-    dibujarSpawns(contextoMapa, mapa, indiceCuadrantes, camara.escala);
+    if (estado.mostrarCamposCiguenas !== false) {
+      const indiceCuadrantes = crearIndiceCuadrantes(mapa);
+      dibujarSpawns(contextoMapa, mapa, indiceCuadrantes, camara.escala);
+    }
 
-    if (Array.isArray(estado.vegetaciones) && estado.vegetaciones.length > 0) {
+    if (
+      estado.mostrarVegetaciones !== false &&
+      Array.isArray(estado.vegetaciones) &&
+      estado.vegetaciones.length > 0
+    ) {
       dibujarVegetaciones(contextoMapa, estado.vegetaciones, camara.escala, imagenVegetacion);
     }
 
-    if (Array.isArray(estado.ciguenas) && estado.ciguenas.length > 0) {
+    if (
+      estado.mostrarCiguenas !== false &&
+      Array.isArray(estado.ciguenas) &&
+      estado.ciguenas.length > 0
+    ) {
+      dibujarCaminosCiguenas(contextoMapa, estado.ciguenas, camara.escala);
       dibujarCiguenas(contextoMapa, estado.ciguenas, camara.escala, imagenesCiguenas);
     }
 
-    if (Array.isArray(estado.ranas) && estado.ranas.length > 0) {
+    if (
+      estado.mostrarRanas !== false &&
+      Array.isArray(estado.ranas) &&
+      estado.ranas.length > 0
+    ) {
       dibujarRanas(contextoMapa, estado.ranas, camara.escala);
     }
 

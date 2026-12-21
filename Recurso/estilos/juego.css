@@ -352,6 +352,12 @@
   gap: 8px;
 }
 
+.ajustes-vista__elementos {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .ajustes-vista__nombre {
   color: var(--texto-suave);
   font-size: 11px;

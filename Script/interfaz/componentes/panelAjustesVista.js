@@ -1,11 +1,13 @@
 /**
  * Diálogo de ajustes de vista del modo juego.
  *
- * Permite ajustar la visibilidad y la intensidad del fondo de calco y el color
- * de cada terreno. Los cambios se aplican en vivo mediante `alCambiar` y se
- * persisten al cerrar mediante `alCerrar`. Nunca modifica la plantilla.
+ * Permite ajustar la visibilidad y la intensidad del fondo de calco, el color
+ * de cada terreno y qué elementos del mapa se ven. Los cambios se aplican en
+ * vivo mediante `alCambiar` y se persisten al cerrar mediante `alCerrar`.
+ * Nunca modifica la plantilla.
  */
 
+import { ELEMENTOS_MAPA } from '../../dominio/constantes/elementosMapa.js';
 import { TERRENOS } from '../../dominio/constantes/terrenos.js';
 import {
   crearPreferenciasVistaIniciales,
@@ -167,6 +169,61 @@ export function crearPanelAjustesVista({ alCambiar, alCerrar }) {
       listaColores,
     );
 
+    const listaElementos = crear('div', { clase: 'ajustes-vista__elementos' });
+
+    const filasElemento = ELEMENTOS_MAPA.map((elemento) => {
+      const casilla = crear('input', {
+        id: `ajustes-elemento-${elemento.id}`,
+        tipo: 'checkbox',
+        on: {
+          change: (evento) => {
+            const elementosVisibles = { ...actuales.elementosVisibles };
+
+            if (evento.target.checked) {
+              delete elementosVisibles[elemento.id];
+            } else {
+              elementosVisibles[elemento.id] = false;
+            }
+
+            aplicar({ ...actuales, elementosVisibles });
+          },
+        },
+      });
+
+      listaElementos.append(
+        crear(
+          'label',
+          { clase: 'casilla-capas casilla-capas--panel' },
+          casilla,
+          crear('span', { texto: elemento.nombre }),
+        ),
+      );
+
+      return { id: elemento.id, casilla };
+    });
+
+    const botonRestablecerElementos = crear('button', {
+      clase: 'boton boton--pequeno boton--fantasma',
+      tipo: 'button',
+      texto: 'Restablecer elementos',
+      on: {
+        click: () => aplicar({ ...actuales, elementosVisibles: {} }),
+      },
+    });
+
+    const bloqueElementos = crear(
+      'section',
+      { clase: 'ajustes-vista__bloque' },
+      crear('h3', { clase: 'ajustes-vista__titulo', texto: 'Elementos del mapa' }),
+      crear('p', {
+        clase: 'ajustes-vista__nota',
+        texto:
+          'Oculta o muestra partes del mapa. Es solo visual: la partida y sus reglas no cambian.',
+      }),
+      listaElementos,
+      crear('div', { clase: 'ajustes-vista__acciones-linea' }, botonRestablecerElementos),
+    );
+
     const botonRestablecerTodo = crear('button', {
       clase: 'boton boton--fantasma ajustes-vista__restablecer-todo',
       tipo: 'button',
@@ -197,6 +254,7 @@ export function crearPanelAjustesVista({ alCambiar, alCerrar }) {
           { clase: 'ajustes-vista' },
           bloqueFondo,
           bloqueColores,
+          bloqueElementos,
           crear('p', {
             clase: 'ajustes-vista__nota',
             texto:
@@ -236,10 +294,18 @@ export function crearPanelAjustesVista({ alCambiar, alCerrar }) {
         fila.boton.disabled = !personalizado;
       }
 
+      for (const fila of filasElemento) {
+        fila.casilla.checked = actuales.elementosVisibles[fila.id] !== false;
+      }
+
+      const hayElementosOcultos = Object.keys(actuales.elementosVisibles).length > 0;
+      botonRestablecerElementos.disabled = !hayElementosOcultos;
+
       const sinPersonalizar =
         actuales.fondoVisible === null &&
         actuales.fondoIntensidad === null &&
-        Object.keys(actuales.coloresTerreno).length === 0;
+        Object.keys(actuales.coloresTerreno).length === 0 &&
+        !hayElementosOcultos;
       botonRestablecerTodo.disabled = sinPersonalizar;
     }
 

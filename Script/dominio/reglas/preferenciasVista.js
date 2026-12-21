@@ -1,11 +1,14 @@
 /**
- * Preferencias de vista del modo juego: fondo de calco y colores de terrenos.
+ * Preferencias de vista del modo juego: fondo de calco, colores de terrenos y
+ * elementos del mapa visibles.
  *
  * Son overrides de dibujado: no modifican la plantilla ni el catálogo de
  * terrenos. Un valor `null` o una clave ausente significan «usar el valor por
- * defecto» (la plantilla para el fondo y el catálogo para los colores).
+ * defecto» (la plantilla para el fondo, el catálogo para los colores y visible
+ * para los elementos del mapa).
  */
 
+import { IDS_ELEMENTO_MAPA } from '../constantes/elementosMapa.js';
 import { IDS_TERRENO } from '../constantes/terrenos.js';
 
 const HEX_CORTO = /^#([0-9a-fA-F]{3})$/;
@@ -16,6 +19,7 @@ const HEX_LARGO = /^#([0-9a-fA-F]{6})$/;
  * @property {boolean|null} fondoVisible `true`/`false` para forzar la visibilidad, `null` para usar la plantilla.
  * @property {number|null} fondoIntensidad Opacidad entre 0 y 1, o `null` para usar la plantilla.
  * @property {Record<string,string>} coloresTerreno Color `#rrggbb` por id de terreno; ausente = color del catálogo.
+ * @property {Record<string,false>} elementosVisibles Solo contiene `false` para los elementos del mapa ocultos; ausente = visible.
  */
 
 /**
@@ -27,6 +31,7 @@ export function crearPreferenciasVistaIniciales() {
     fondoVisible: null,
     fondoIntensidad: null,
     coloresTerreno: {},
+    elementosVisibles: {},
   };
 }
 
@@ -101,9 +106,24 @@ export function normalizarPreferenciasVista(datos) {
     }
   }
 
+  const elementosVisibles = {};
+  const entradaElementos = datos.elementosVisibles;
+
+  if (entradaElementos && typeof entradaElementos === 'object' && !Array.isArray(entradaElementos)) {
+    for (const idElemento of IDS_ELEMENTO_MAPA) {
+      if (
+        Object.prototype.hasOwnProperty.call(entradaElementos, idElemento) &&
+        entradaElementos[idElemento] === false
+      ) {
+        elementosVisibles[idElemento] = false;
+      }
+    }
+  }
+
   return {
     fondoVisible,
     fondoIntensidad,
     coloresTerreno,
+    elementosVisibles,
   };
 }

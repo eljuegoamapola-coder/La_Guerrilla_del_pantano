@@ -28,6 +28,7 @@ export const LONGITUD_MAXIMA_NOMBRE_JUGADOR = 24;
  * @property {number} estacion Estación en la que apareció.
  * @property {string} tipo Identificador del tipo de cigüeña (ver `tiposCiguena.js`).
  * @property {string} direccion Dirección a la que mira (`'n' | 'e' | 's' | 'o'`).
+ * @property {Array<{x:number, y:number}>} camino Casillas del próximo movimiento (sin el origen; la última es el destino).
  */
 
 /**
@@ -61,9 +62,33 @@ export const LONGITUD_MAXIMA_NOMBRE_JUGADOR = 24;
  */
 
 /**
+ * Normaliza un camino de casillas descartando posiciones no enteras o negativas.
+ * @param {unknown} camino
+ * @returns {Array<{x:number, y:number}>}
+ */
+function normalizarCamino(camino) {
+  if (!Array.isArray(camino)) {
+    return [];
+  }
+
+  const normalizado = [];
+
+  for (const paso of camino) {
+    const x = Number(paso?.x);
+    const y = Number(paso?.y);
+
+    if (Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0) {
+      normalizado.push({ x, y });
+    }
+  }
+
+  return normalizado;
+}
+
+/**
  * Crea una cigüeña normalizada. Un tipo o una dirección desconocidos o
  * ausentes se sustituyen por los valores por defecto.
- * @param {{id?:string, x:number, y:number, sector:number, numeroCasilla?:number|null, estacion?:number, tipo?:string, direccion?:string}} datos
+ * @param {{id?:string, x:number, y:number, sector:number, numeroCasilla?:number|null, estacion?:number, tipo?:string, direccion?:string, camino?:Array<{x:number, y:number}>}} datos
  * @returns {Ciguena}
  */
 export function crearCiguena(datos) {
@@ -78,6 +103,7 @@ export function crearCiguena(datos) {
     direccion: esDireccionCiguenaValida(datos.direccion)
       ? datos.direccion
       : DIRECCION_CIGUENA_POR_DEFECTO,
+    camino: normalizarCamino(datos.camino),
   };
 }
 

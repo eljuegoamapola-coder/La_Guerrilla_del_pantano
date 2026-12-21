@@ -57,12 +57,23 @@ Abrir `http://localhost:8000/` en un navegador de escritorio. Usar una ventana d
 - [ ] Los tipos de las cigüeñas siguen la composición del mazo: con 16 cigüeñas aparecidas hay exactamente 5 Reproductoras, 4 Territoriales, 3 Hambrientas, 2 Cazadoras y 2 Merodeadoras, y ningún tipo supera sus cartas.
 - [ ] Si el mapa se satura (por ejemplo, el ejemplo con 8 casillas de spawn), el mazo restante conserva las cartas que no se han robado.
 - [ ] Al empezar dos partidas distintas, el orden de los tipos robados cambia.
-- [ ] **Finalizar oleada** está siempre habilitado y avanza `1 / 3` → `2 / 3` → `3 / 3` sin cambiar las cigüeñas.
+- [ ] **Finalizar oleada** está siempre habilitado: al pulsarlo se mueven las cigüeñas y después avanza `1 / 3` → `2 / 3` → `3 / 3`.
 - [ ] Al finalizar la oleada 3 empieza la **estación 2**, oleada `1 / 3`, y se sortean las cigüeñas de la nueva estación.
-- [ ] En la plantilla de ejemplo, la estación 2 avisa de que solo han aparecido 4 de 5 cigüeñas porque no quedan casillas de spawn libres.
+- [ ] Si un mapa tiene menos casillas de spawn libres que cigüeñas programadas para una estación, aparecen las que caben y se muestra un aviso.
 - [ ] Pueden aparecer varias cigüeñas en el mismo sector sin repetir casilla.
 - [ ] Al llegar a la estación 5 no aparecen más cigüeñas y las oleadas siguen avanzando.
 - [ ] Los nombres de la sección **Jugadores** del panel se conservan al avanzar oleadas y estaciones; al recargar `juego.html` se pierden con la partida.
+
+### Modo juego: movimiento de las cigüeñas
+
+- [ ] Cada cigüeña muestra en el mapa su previsualización de movimiento: las casillas por las que pasará y el destino aparecen oscurecidas con el color de su tipo en transparencia, con el destino más marcado; a zoom muy bajo se ve un punto del color en el destino.
+- [ ] Al pulsar **Finalizar oleada**, cada cigüeña queda exactamente en la casilla que marcaba su previsualización y se muestra la previsualización del siguiente turno.
+- [ ] Sin obstáculos delante, cada cigüeña avanza hasta 3 casillas en línea recta en su dirección y conserva la dirección.
+- [ ] Al topar con vegetación (terreno o ficha) o con otra cigüeña, la bordea con un paso lateral por un lado; si un lado está bloqueado prueba el otro; si ambos lo están, se queda quieta.
+- [ ] Al cruzar una casilla de agua profunda gasta 2 movimientos; si el turno acaba sobre agua profunda, en el siguiente turno sale hacia delante y sigue moviéndose.
+- [ ] Al salir por un borde del mapa, la cigüeña reaparece por el borde contrario en la misma fila o columna; si esa casilla está bloqueada, aparece en la casilla libre más cercana de ese borde.
+- [ ] Dos cigüeñas nunca comparten casilla tras finalizar una oleada.
+- [ ] Ocultar **Cigüeñas** en Ajustes → Elementos del mapa oculta también las previsualizaciones de movimiento.
 
 ### Modo juego: ranas de los jugadores
 
@@ -100,6 +111,10 @@ Abrir `http://localhost:8000/` en un navegador de escritorio. Usar una ventana d
 - [ ] **Restablecer fondo** devuelve la visibilidad y la intensidad a los valores de la plantilla.
 - [ ] Se ven los 6 terrenos con su color actual; cambiar un color repinta el mapa al instante sin modificar la plantilla.
 - [ ] **Restablecer** en un terreno vuelve a su color del catálogo y **Restablecer todo** limpia todos los ajustes.
+- [ ] La sección **Elementos del mapa** muestra las 6 casillas (Cuadrícula, Sectores, Campos de aparición de cigüeñas, Cigüeñas, Ranas y Vegetación), todas marcadas al empezar.
+- [ ] Desmarcar cada elemento lo oculta al instante en el mapa y volver a marcarlo lo muestra; **Restablecer elementos** los devuelve todos a visible.
+- [ ] Ocultar **Campos de aparición de cigüeñas** quita las placas numeradas, pero al finalizar oleadas las cigüeñas siguen apareciendo en esas casillas y el panel sigue mostrando sus totales; ocultar cigüeñas, ranas o vegetación solo quita su dibujo y el panel sigue contando y listando esas piezas. Ocultar **Sectores** quita líneas y nombres, y **Cuadrícula** quita las líneas finas.
+- [ ] Los elementos ocultos se guardan al cerrar el diálogo y siguen ocultos tras recargar `juego.html` y tras **Elegir otro mapa**; **Restablecer todo** los vuelve a mostrar.
 - [ ] **Aplicar**, ×, `Esc` y clic fuera cierran el diálogo y guardan los ajustes; al recargar `juego.html` y volver a una partida los ajustes siguen aplicados.
 - [ ] **Elegir otro mapa** conserva los ajustes de vista.
 - [ ] El editor (`main.html`) sigue mostrando los colores originales del catálogo y el fondo de la plantilla sin cambios aunque se hayan personalizado los ajustes en el modo juego.
@@ -217,10 +232,11 @@ Requiere Node.js 22 o superior.
 ```bash
 node Script/pruebas/dominio.pruebas.mjs
 node Script/pruebas/partida.pruebas.mjs
+node Script/pruebas/movimientoCiguena.pruebas.mjs
 node Script/pruebas/preferenciasVista.pruebas.mjs
 ```
 
-Las primeras comprueban pintado inmutable, relleno, cuadrantes, solapes, cobertura, spawns, serialización, la plantilla de ejemplo y el historial. Las de `partida.pruebas.mjs` comprueban el catálogo de tipos y direcciones de cigüeña (incluidas las rutas de imagen) y la composición del mazo, el barajado determinista con semilla, el robo sin reemplazo (tipo de cada cigüeña, cartas restantes, agotamiento del mazo, saturación sin gastar cartas y error con mazo vacío), la dirección de aparición según el borde más cercano con prioridad horizontal en empates y norte en el centro exacto, la tabla de apariciones por número de jugadores, la normalización y validación de los nombres de jugadores (recorte, límite de 24 caracteres, relleno defensivo, obligatoriedad, copia en la partida y conservación al finalizar oleadas), la progresión de estaciones y oleadas, el sorteo determinista con aleatorio inyectado, la ausencia de casillas repetidas, la saturación de spawns, el tope de 16 cigüeñas, que desde la estación 5 no aparecen más cigüeñas, las ranas de los jugadores (una por jugador, siempre sobre nenúfar dentro de cuadrante y sin repetir, orden de jugadores en permutación aleatoria, determinismo con semilla, saturación con aviso, idempotencia, conservación al avanzar oleadas, inclusión de nenúfares con spawn e ignorado de nenúfares fuera de cuadrante) y la vegetación inicial: 3 por sector impar y 4 por sector par, solo sobre tierra sin spawn, saturación por sector con avisos, que no cambia al avanzar las oleadas y que una segunda llamada no supera la cuota. Las de `preferenciasVista.pruebas.mjs` comprueban la normalización de colores hexadecimales, la intensidad del fondo, los ids de terreno permitidos y el descarte de valores no válidos.
+Las primeras comprueban pintado inmutable, relleno, cuadrantes, solapes, cobertura, spawns, serialización, la plantilla de ejemplo y el historial. Las de `partida.pruebas.mjs` comprueban el catálogo de tipos y direcciones de cigüeña (incluidas las rutas de imagen) y la composición del mazo, el barajado determinista con semilla, el robo sin reemplazo (tipo de cada cigüeña, cartas restantes, agotamiento del mazo, saturación sin gastar cartas y error con mazo vacío), la dirección de aparición según el borde más cercano con prioridad horizontal en empates y norte en el centro exacto, la tabla de apariciones por número de jugadores, la normalización y validación de los nombres de jugadores (recorte, límite de 24 caracteres, relleno defensivo, obligatoriedad, copia en la partida y conservación al finalizar oleadas), la progresión de estaciones y oleadas, el sorteo determinista con aleatorio inyectado, la ausencia de casillas repetidas, la saturación de spawns, el tope de 16 cigüeñas, que desde la estación 5 no aparecen más cigüeñas, las ranas de los jugadores (una por jugador, siempre sobre nenúfar dentro de cuadrante y sin repetir, orden de jugadores en permutación aleatoria, determinismo con semilla, saturación con aviso, idempotencia, conservación al avanzar oleadas, inclusión de nenúfares con spawn e ignorado de nenúfares fuera de cuadrante) y la vegetación inicial: 3 por sector impar y 4 por sector par, solo sobre tierra sin spawn, saturación por sector con avisos, que no cambia al avanzar las oleadas y que una segunda llamada no supera la cuota. Las de `movimientoCiguena.pruebas.mjs` comprueban las reglas comunes de movimiento: vuelo recto de 3 pasos, bordeo de vegetación del mapa y de fichas por lado aleatorio y alternativo, bloqueo por ambos lados, coste del agua profunda (cruzar y salir tras acabar el turno sobre ella), agua poco profunda normal, salida por los bordes con reaparición en la misma fila/columna o en la casilla libre más cercana, estorbo entre cigüeñas sin compartir casilla, coincidencia exacta entre la previsualización y el movimiento al finalizar la oleada y determinismo con semilla. Las de `preferenciasVista.pruebas.mjs` comprueban la normalización de colores hexadecimales, la intensidad del fondo, los ids de terreno permitidos, los elementos del mapa ocultos (solo `false` y solo ids del catálogo) y el descarte de valores no válidos.
 
 ## Comprobaciones técnicas realizadas durante el desarrollo
 
@@ -251,7 +267,7 @@ En el modo juego se verificó en el navegador:
 - Avance de oleadas y comienzo de la estación 2 con aviso por saturación en la plantilla de ejemplo.
 - Confirmación al abandonar la partida y vista de solo lectura (sin cambios en el editor).
 - Zoom con botones y encaje del mapa.
-- Diálogo **Ajustes de vista**: controles de fondo desactivados sin imagen, cambio de color de terreno con repintado inmediato, guardado al cerrar, recuperación tras recargar y restablecimiento.
+- Diálogo **Ajustes de vista**: controles de fondo desactivados sin imagen, cambio de color de terreno con repintado inmediato, ocultación y restauración de los 6 elementos del mapa con repintado inmediato, guardado al cerrar, recuperación tras recargar y restablecimiento.
 - Mapa de prueba con imagen de fondo: mostrar fondo, cambiar intensidad y comprobar el repintado; **Restablecer todo** vuelve a los valores de la plantilla.
 - Comprobación de que el editor sigue cargando y funcionando tras los cambios en el lienzo, sin aplicar los ajustes de vista del modo juego.
 
@@ -273,4 +289,4 @@ También se ejecutaron pruebas de dominio en Node sobre:
 - Colocación aleatoria de cigüeñas sin repetir casilla, saturación y tope de 16.
 - Ranas de los jugadores: una por jugador sobre nenúfar dentro de cuadrante sin repetir, orden de aparición aleatorio, reproducibilidad con semilla, saturación con aviso, idempotencia, inclusión de nenúfares con spawn, ignorado de nenúfares fuera de cuadrante y conservación al avanzar oleadas.
 - Vegetación inicial: 3 por sector impar y 4 por sector par, solo sobre tierra sin spawn, reproducibilidad con semilla, saturación con avisos por sector, estabilidad al avanzar oleadas e idempotencia de la cuota.
-- Normalización de las preferencias de vista: colores, intensidad del fondo, terrenos permitidos y valores inválidos.
+- Normalización de las preferencias de vista: colores, intensidad del fondo, terrenos permitidos, elementos del mapa ocultos y valores inválidos.

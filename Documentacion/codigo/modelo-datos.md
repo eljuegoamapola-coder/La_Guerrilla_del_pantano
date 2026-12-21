@@ -156,7 +156,7 @@ El modo juego no modifica la plantilla: usa el documento de mapa como referencia
 | `mapa` | `DocumentoMapa \| null` | Plantilla elegida o `null` antes de elegirla. Se usa en solo lectura. |
 | `jugadores` | entero (`2–8`) | Número de jugadores seleccionado en la preparación. Valor inicial: `4`. |
 | `partida` | `Partida \| null` | Partida en curso, o `null` fuera de la fase `'partida'`. |
-| `preferenciasVista` | `PreferenciasVista` | Overrides de vista (fondo y colores de terrenos). Se carga al iniciar y se guarda al cerrar el diálogo de ajustes. |
+| `preferenciasVista` | `PreferenciasVista` | Overrides de vista (fondo, colores de terrenos y elementos del mapa ocultos). Se carga al iniciar y se guarda al cerrar el diálogo de ajustes. |
 
 `crearEstadoPartidaInicial()` devuelve `{ fase: 'mapa', mapa: null, jugadores: 4, partida: null, preferenciasVista: crearPreferenciasVistaIniciales() }`. `crearAlmacenPartida(estadoInicial)` expone `obtenerEstado()`, `suscribir(suscriptor)` y `actualizar(cambios)`; este último reemplaza parcialmente el estado y notifica a los suscriptores. No hay historial.
 
@@ -169,11 +169,16 @@ El modo juego no modifica la plantilla: usa el documento de mapa como referencia
 | `fondoVisible` | `boolean \| null` | Fuerza si se ve el fondo de calco. `null` usa `mapa.fondo.visible`. |
 | `fondoIntensidad` | `number \| null` | Opacidad del fondo entre `0` y `1`. `null` usa `mapa.fondo.opacidad`. |
 | `coloresTerreno` | `Record<string, string>` | Color `#rrggbb` por id de terreno. Una clave ausente usa el color del catálogo. |
+| `elementosVisibles` | `Record<string, false>` | Solo guarda `false` para los elementos del mapa ocultos (`IDS_ELEMENTO_MAPA` de `dominio/constantes/elementosMapa.js`). Un id ausente significa visible. |
 
-- `crearPreferenciasVistaIniciales()` devuelve `{ fondoVisible: null, fondoIntensidad: null, coloresTerreno: {} }`.
-- `normalizarPreferenciasVista(datos)` acepta solo booleanos para `fondoVisible`, números finitos para `fondoIntensidad` (limitados a `0–1`) y colores hexadecimales válidos para los ids de `IDS_TERRENO`. Descarta colores de terrenos desconocidos, el marcador de spawn y valores no válidos.
+- `crearPreferenciasVistaIniciales()` devuelve `{ fondoVisible: null, fondoIntensidad: null, coloresTerreno: {}, elementosVisibles: {} }`.
+- `normalizarPreferenciasVista(datos)` acepta solo booleanos para `fondoVisible`, números finitos para `fondoIntensidad` (limitados a `0–1`), colores hexadecimales válidos para los ids de `IDS_TERRENO` y `false` para los ids de `IDS_ELEMENTO_MAPA` en `elementosVisibles`. Descarta colores de terrenos desconocidos, el marcador de spawn, ids de elementos desconocidos y valores no válidos.
 - `normalizarColorHex(valor)` admite `#rgb` y `#rrggbb` y devuelve `#rrggbb` en minúsculas o `null`.
 - Estas preferencias solo se aplican al dibujado de `juego.html`: no modifican el mapa, el catálogo ni el editor.
+
+### Movimiento de las cigüeñas
+
+`Ciguena` incluye `camino`: lista ordenada de `{x, y}` con las casillas del próximo movimiento, sin el origen y con el destino como última casilla. Se normaliza en `crearCiguena` descartando posiciones no enteras o negativas. La calcula `planificarCaminosCiguenas(partida, aleatorio)` (`Script/dominio/reglas/movimientoCiguena.js`) y la ejecuta `moverCiguenas(partida)`: al finalizar una oleada, cada cigüeña salta a la última casilla de su camino y la lista queda vacía hasta que se vuelve a planificar. `direccion` no cambia al moverse. Las reglas completas están en [modo-juego.md](../mecanicas/modo-juego.md#movimiento-de-las-cigüeñas).
 
 ### Tipos de cigüeña y mazo de cartas
 
@@ -227,13 +232,14 @@ Direcciones de cigüeña (`DIRECCIONES_CIGUENA`, en el mismo archivo):
 // Ciguena
 {
   id,            // texto con prefijo «ciguena-»
-  x,             // columna de la casilla de spawn
-  y,             // fila de la casilla de spawn
+  x,             // columna de la casilla actual
+  y,             // fila de la casilla actual
   sector,        // número de cuadrante (posición en mapa.cuadrantes, empezando en 1)
   numeroCasilla, // número de casilla de spawn dentro del sector, o null
   estacion,      // estación en la que apareció
   tipo,          // id de tipo de cigüeña (ver tiposCiguena.js)
-  direccion,     // dirección a la que mira: 'n' | 'e' | 's' | 'o'
+  direccion,     // dirección a la que mira: 'n' | 'e' | 's' | 'o' (no cambia al moverse)
+  camino,        // Array<{x, y}>: casillas del próximo movimiento (sin origen; la última es el destino)
 }
 
 // Rana
@@ -254,7 +260,7 @@ Direcciones de cigüeña (`DIRECCIONES_CIGUENA`, en el mismo archivo):
 }
 ```
 
-- `crearCiguena(datos)` normaliza una cigüeña: genera un `id` con `crearId('ciguena')` si no se proporciona, convierte `x`, `y` y `sector` a número, deja `numeroCasilla` en `null` si no es entero, asigna `estacion: 1` por defecto, guarda `tipo` si existe en el catálogo o `TIPO_CIGUENA_POR_DEFECTO` en caso contrario, y guarda `direccion` si existe en el catálogo de direcciones o `DIRECCION_CIGUENA_POR_DEFECTO` (`'n'`) en caso contrario.
+- `crearCiguena(datos)` normaliza una cigüeña: genera un `id` con `crearId('ciguena')` si no se proporciona, convierte `x`, `y` y `sector` a número, deja `numeroCasilla` en `null` si no es entero, asigna `estacion: 1` por defecto, guarda `tipo` si existe en el catálogo o `TIPO_CIGUENA_POR_DEFECTO` en caso contrario, y guarda `direccion` si existe en el catálogo de direcciones o `DIRECCION_CIGUENA_POR_DEFECTO` (`'n'`) en caso contrario. `camino` se normaliza como lista de `{x, y}` enteros no negativos (vacía si no se indica).
 - `calcularDireccionCiguena(mapa, x, y)` (en `Script/dominio/reglas/partida.js`) calcula la dirección de aparición: mira hacia dentro del mapa, en contra del borde más cercano de la casilla (`izquierda → 'e'`, `derecha → 'o'`, `arriba → 's'`, `abajo → 'n'`). En los empates gana el eje horizontal y, dentro de él, la izquierda antes que la derecha; después el vertical, arriba antes que abajo. En el centro exacto (cuatro distancias iguales) y en un mapa de 1×1 devuelve `'n'`. No consume números aleatorios.
 - `crearRana(datos)` normaliza una rana: genera un `id` con `crearId('rana')` si no se proporciona y convierte `jugador`, `x`, `y` y `sector` a número.
 - `crearVegetacion(datos)` normaliza una vegetación: genera un `id` con `crearId('vegetacion')` si no se proporciona y convierte `x`, `y` y `sector` a número.
@@ -262,7 +268,8 @@ Direcciones de cigüeña (`DIRECCIONES_CIGUENA`, en el mismo archivo):
 - `mazoCiguena` guarda solo los ids de tipo de las cartas que quedan; la carta robada desaparece de la lista. `crearPartida` lo inicializa con `crearMazoCiguena(aleatorio)` (ver [modo-juego.md](../mecanicas/modo-juego.md#mazo-de-cigüeñas)).
 - `LONGITUD_MAXIMA_NOMBRE_JUGADOR` vale `24`. `normalizarNombresJugadores(nombres, jugadores)` recorta espacios, limita cada nombre a 24 caracteres, toma exactamente `jugadores` entradas y rellena con `Jugador N` las ausentes o vacías; es una normalización defensiva del modelo.
 - La validación estricta de los nombres está en `Script/dominio/reglas/partida.js`: `validarNombresJugadores(nombres, jugadores)` exige una lista con un nombre no vacío por jugador (se permiten repetidos) y lanza un error descriptivo si falta alguno. `crearPartida(mapa, jugadores, nombres, aleatorio)` la aplica antes de crear la partida y guarda la lista normalizada en `partida.nombresJugadores`.
-- El estado de una partida es inmutable a efectos de las reglas: `crearPartida`, `aparecerCiguena`, `aparecerRanas`, `aparecerVegetaciones` y `finalizarOleada` devuelven objetos nuevos y no modifican la partida recibida.
+- El estado de una partida es inmutable a efectos de las reglas: `crearPartida`, `aparecerCiguena`, `aparecerRanas`, `aparecerVegetaciones`, `planificarCaminosCiguenas`, `moverCiguenas` y `finalizarOleada` devuelven objetos nuevos y no modifican la partida recibida.
+- `finalizarOleada` ejecuta primero los caminos de todas las cigüeñas (`moverCiguenas`), después avanza la oleada o estación (con sus apariciones) y por último recalcula los caminos (`planificarCaminosCiguenas`). `crearPartida` también deja los caminos calculados.
 - Las posiciones de las cigüeñas son casillas de `mapa.casillasSpawn` situadas dentro de un cuadrante. El número de `sector` coincide con la posición del cuadrante en `mapa.cuadrantes` más uno. La ocupación se comprueba por coordenadas `x,y`, por lo que una casilla nunca puede repetirse aunque las cigüeñas procedan de estaciones distintas.
 - Las posiciones de las ranas son casillas de `mapa.terrenos` iguales a `nenufar` dentro de un cuadrante (aunque tengan marcador de spawn). Su `sector` también es la posición del cuadrante más uno. Nunca se repite casilla entre ranas, hay como máximo una rana por jugador y solo se crean al iniciar la partida.
 - Las posiciones de las vegetaciones son casillas de `mapa.terrenos` iguales a `tierra` dentro de un cuadrante, sin marcador de spawn (`mapa.casillasSpawn[indice] !== true`). Su `sector` también es la posición del cuadrante más uno. Nunca se repite casilla y solo se crean al iniciar la partida.
@@ -315,11 +322,15 @@ Contiene un objeto normalizado, por ejemplo:
   "fondoIntensidad": 0.8,
   "coloresTerreno": {
     "tierra": "#ff00ff"
+  },
+  "elementosVisibles": {
+    "campos_ciguenas": false,
+    "cuadricula": false
   }
 }
 ```
 
-Se carga al iniciar `juego.html`. Si no existe, se usan los valores por defecto (`null`, `null`, `{}`). Si el JSON está corrupto o no es un objeto, se elimina la clave, se avisa por consola y se usan los valores por defecto. Se guarda al cerrar el diálogo **Ajustes de vista** (con **Aplicar**, ×, `Esc` o clic fuera).
+Se carga al iniciar `juego.html`. Si no existe, se usan los valores por defecto (`null`, `null`, `{}` y `{}`). Si el JSON está corrupto o no es un objeto, se elimina la clave, se avisa por consola y se usan los valores por defecto. Se guarda al cerrar el diálogo **Ajustes de vista** (con **Aplicar**, ×, `Esc` o clic fuera).
 
 ## Importación
 

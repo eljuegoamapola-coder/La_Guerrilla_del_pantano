@@ -6,13 +6,14 @@ El modo juego implementado en `juego.html` cubre:
 
 - elegir un mapa en modo solo lectura (biblioteca local, importación JSON o plantilla de ejemplo);
 - preparar una partida de 2 a 8 jugadores indicando el nombre obligatorio de cada uno;
-- ajustar la vista de la partida (visibilidad e intensidad del fondo y colores de los terrenos);
+- ajustar la vista de la partida (visibilidad e intensidad del fondo, colores de los terrenos y elementos del mapa visibles);
 - avanzar por estaciones y oleadas;
 - sortear y colocar cigüeñas al inicio de cada estación, con su tipo sacado de un mazo de 16 cartas barajado al empezar;
+- mover las cigüeñas al finalizar cada oleada según sus reglas comunes, con previsualización del próximo movimiento;
 - colocar una rana por jugador sobre nenúfares al empezar la partida;
 - colocar la vegetación inicial al empezar la partida.
 
-Quedan fuera de esta fase, a la espera de reglas o decisiones posteriores: el movimiento de las cigüeñas, el movimiento de los jugadores y sus ranas, la condición para finalizar una oleada cuando existan jugadores, las puntuaciones y guardar o continuar partidas. Por eso el botón **Finalizar oleada** está siempre habilitado y no se aplica ningún movimiento al finalizar la oleada. Las ranas se colocan una sola vez al iniciar la partida y la vegetación colocada es por ahora solo visual.
+Quedan fuera de esta fase, a la espera de reglas o decisiones posteriores: la visión y las interacciones propias de cada tipo de cigüeña (objetivos, combates, etc.), el movimiento de los jugadores y sus ranas, la condición para finalizar una oleada cuando existan jugadores, las puntuaciones y guardar o continuar partidas. Por eso el botón **Finalizar oleada** está siempre habilitado: al pulsarlo se mueven las cigüeñas y después avanza la oleada. Las ranas se colocan una sola vez al iniciar la partida y la vegetación colocada es, además de obstáculo para las cigüeñas, solo visual.
 
 ## Flujo de pantallas
 
@@ -71,7 +72,7 @@ La ayuda de la preparación resume la regla de las ranas: al empezar la partida 
   - resumen `Cigüeñas en el mapa: N / 16 · Ranas: K / J · Vegetación: M`;
   - botón **Finalizar oleada**, siempre habilitado en esta fase;
   - sección **Cigüeñas en el mapa** con su contador, la línea **Mazo restante** con las cartas que quedan por tipo (o «agotado») y la lista de cigüeñas;
-  - ayuda que indica que al finalizar la oleada 3 empieza la estación siguiente y aparecen cigüeñas, y que el movimiento de jugadores y cigüeñas llegará en una fase posterior;
+  - ayuda que indica que al pulsar **Finalizar oleada** se mueven las cigüeñas, que al finalizar la oleada 3 empieza la estación siguiente con sus apariciones y que el movimiento de los jugadores llegará en una fase posterior;
   - sección **Ranas en el mapa** con su contador `K / J` y la lista en orden de aparición, con el número del jugador y su nombre en negrita y `Sector N`;
   - lista numerada de cigüeñas con `Tipo · Sector N · Casilla M · Estación E` (o `Casilla ?` si la casilla no tiene número); la ficha numerada de cada fila lleva el color de su tipo;
   - sección **Vegetación en el mapa** con su contador y la lista numerada de vegetaciones con `Sector N`;
@@ -110,8 +111,10 @@ Las cigüeñas aparecen únicamente al inicio de las estaciones 1 a 4. A partir 
 - La partida empieza en **estación 1, oleada 1**, y sortea las cigüeñas de la estación 1.
 - Cada estación tiene **3 oleadas**.
 - **Finalizar oleada**:
-  - si la oleada actual es menor que 3, avanza a la oleada siguiente sin cambiar las cigüeñas;
-  - si la oleada actual es 3, pasa a la estación siguiente en la oleada 1 y sortea las cigüeñas que correspondan a la nueva estación (ninguna a partir de la 5).
+  - primero todas las cigüeñas ejecutan el movimiento que marca su previsualización;
+  - si la oleada actual es menor que 3, avanza a la oleada siguiente;
+  - si la oleada actual es 3, pasa a la estación siguiente en la oleada 1 y sortea las cigüeñas que correspondan a la nueva estación (ninguna a partir de la 5);
+  - al final recalcula los caminos de la siguiente previsualización.
 - El botón está siempre habilitado porque todavía no hay fichas ni movimiento de jugadores. La condición para habilitarlo cuando existan jugadores queda pendiente de definir.
 - Al iniciar la partida o empezar una estación nueva se muestran notificaciones informativas o de aviso según las cigüeñas colocadas, por ejemplo «Empieza la estación 2: aparecen 4 cigüeñas.» o «Empieza la estación 5. No aparecen cigüeñas.».
 
@@ -187,7 +190,7 @@ Consecuencias:
 - En el panel, la ficha numerada de cada fila usa el color de su tipo y la línea de datos empieza por el nombre del tipo y su dirección (`Territorial · Mirando E · Sector 2 · Casilla 5 · Estación 1`).
 - La línea **Mazo restante** de la sección de cigüeñas resume cuántas cartas quedan de cada tipo; cuando no queda ninguna muestra «agotado».
 - La preparación muestra la composición completa del mazo antes de empezar.
-- El efecto de cada tipo en el juego (movimiento, combate, etc.) no está definido en esta fase: por ahora el tipo solo identifica la carta robada y su presentación.
+- El efecto propio de cada tipo (movimiento, combate, etc.) no está definido en esta fase: por ahora el tipo identifica la carta robada, su presentación y el color de la previsualización de movimiento.
 
 ### Dirección e imágenes de las cigüeñas
 
@@ -200,6 +203,28 @@ Consecuencias:
 - Al dibujar cada cigüeña se toma solo su contenido recortado, se centra en la celda y se **escala sin deformar hasta ocupar la celda en su lado mayor**: 357×485 → 23,6×32 px en celda base de 32 px. Como solo se usa rotación de 90° según la dirección (`n` 0°, `e` 90°, `s` 180°, `o` 270°), la imagen nunca sobresale de la celda.
 - Si una imagen no se puede cargar, se avisa y ese tipo se dibuja con una ficha circular de su color (sin número). Mientras terminan de cargarse las imágenes se usan también esas fichas de respaldo.
 - A zoom bajo (celda en pantalla menor de 13 px) se dibuja solo un punto del color del tipo.
+
+## Movimiento de las cigüeñas
+
+Reglas **comunes** a todas las cigüeñas en esta fase (las reglas específicas de cada tipo podrán pisarlas más adelante). Viven en `Script/dominio/reglas/movimientoCiguena.js`.
+
+### Visión (documentada, sin efecto aún)
+
+- La visión es octogonal: alcanza **3 casillas en los 8 lados** (un cuadrado de 7×7 alrededor de la cigüeña, diagonales incluidas).
+- En esta fase **no hay objetivos ni interacciones**: no hay nada hacia lo que dirigirse y ninguna cigüeña se detiene a interactuar. La visión queda fijada como base para las reglas de cada tipo.
+
+### Turno y movimiento
+
+- Al pulsar **Finalizar oleada** se mueven todas las cigüeñas, **por orden de aparición**: cada una planifica y ejecuta su camino con las anteriores ya en su destino y las posteriores aún en su casilla actual.
+- Cada cigüeña da hasta **3 pasos** en cruz (norte, sur, este u oeste) y, si no está bloqueada, gasta los 3.
+- Cada paso intenta avanzar **recta** en su dirección de vuelo (`direccion`); la dirección **no cambia** al bordear: si se aparta, retoma su rumbo en el siguiente paso.
+- **Obstáculos** (no se pueden pisar ni atravesar): las casillas de terreno **Vegetación**, las **fichas de vegetación** colocadas al iniciar la partida y las casillas ocupadas por **otras cigüeñas** (dos cigüeñas nunca comparten casilla).
+- Si la casilla de delante está bloqueada, la cigüeña intenta un paso **lateral** por un lado **aleatorio** (izquierda o derecha respecto a su rumbo); si ese lado también está bloqueado, prueba el otro; si ambos lo están, se queda quieta y termina su turno. El lado se elige con el mismo `aleatorio` inyectable que el resto del dominio.
+- El resto de terrenos (tierra, agua poco profunda, nenúfar y nidos de huevos) son transitables con coste normal de 1 paso. Ranas y nidos se sobrevuelan sin detenerse.
+- **Agua profunda**: se puede volar con pasos normales, así que atravesar una casilla de agua profunda cuesta **2 movimientos** (entrar y salir). Si el turno acaba sobre agua profunda, la cigüeña queda «en mitad del agua» y al siguiente turno sale hacia la casilla de delante y **sigue moviéndose** con los pasos restantes.
+- **Bordes del mapa**: si un paso sale por un borde, la cigüeña reaparece por el **borde contrario** en la misma fila o columna (cuesta 1 paso). Si esa casilla está bloqueada, reaparece en la **casilla libre más cercana de ese borde**, alternando hacia un lado y hacia el otro desde la posición equivalente. Si todo el borde está bloqueado, el paso se trata como bloqueado y bordea.
+- **Previsualización**: cada cigüeña guarda en `ciguena.camino` las casillas de su próximo movimiento (sin el origen y con el destino como última casilla). El mapa oscurece cada una de esas casillas con el **color de su tipo** en transparencia (el destino, con el borde más marcado); a zoom muy bajo se dibuja un punto del color en el destino. La previsualización se calcula al crear la partida, tras cada aparición y al finalizar cada oleada, y se ejecuta tal cual al pulsar **Finalizar oleada**, así que lo que se ve coincide siempre con lo que harán. Se oculta con la casilla **Cigüeñas** de Ajustes → Elementos del mapa.
+- La previsualización y el movimiento son deterministas con el mismo `aleatorio` inyectable; en el navegador usan el azar normal.
 
 ## Aparición de ranas
 
@@ -296,7 +321,14 @@ El botón **⚙ Ajustes** de los controles del mapa abre el diálogo modal **Aju
 - Se muestran los **6 terrenos** del catálogo: Agua poco profunda, Agua profunda, Vegetación, Nenúfar, Tierra y Nidos de huevos.
 - Cada fila tiene un selector de color y un botón **Restablecer** que elimina el override de ese terreno y vuelve a su color del catálogo. El botón está desactivado si el terreno no tiene color personalizado.
 - El marcador de spawn no es personalizable en esta fase; conserva su estilo.
-- **Restablecer todo** limpia a la vez los overrides de fondo y de todos los terrenos y queda desactivado cuando no hay ninguna personalización.
+- **Restablecer todo** limpia a la vez los overrides de fondo, de todos los terrenos y de los elementos del mapa, y queda desactivado cuando no hay ninguna personalización.
+
+### Elementos del mapa
+
+- La sección **Elementos del mapa** tiene una casilla por cada elemento del catálogo `Script/dominio/constantes/elementosMapa.js`: **Cuadrícula**, **Sectores (líneas y nombres)**, **Campos de aparición de cigüeñas**, **Cigüeñas**, **Ranas** y **Vegetación**. Todas empiezan visibles.
+- Desmarcar una casilla oculta ese elemento en el mapa; volver a marcarla lo muestra. **Restablecer elementos** los devuelve todos a visible.
+- Ocultar un elemento es **solo visual**: no cambia el mapa ni la partida. Las cigüeñas, ranas y vegetaciones siguen existiendo y se colocan igual; el panel sigue mostrando sus contadores y listas; las casillas de spawn siguen sirviendo para colocar cigüeñas aunque no se vean sus números.
+- Solo se guardan los elementos **ocultos**: un id ausente de `elementosVisibles` significa visible.
 
 ### Aplicación y persistencia
 
@@ -304,7 +336,7 @@ El botón **⚙ Ajustes** de los controles del mapa abre el diálogo modal **Aju
 - Al cerrar el diálogo con **Aplicar**, con ×, con `Esc` o haciendo clic fuera se guardan las preferencias actuales en `localStorage['guerrilla-pantano:preferencias-vista']`.
 - Al abrir `juego.html` se recuperan las preferencias guardadas. Si el archivo local está corrupto, se descartan con un aviso por consola y se vuelven a los valores por defecto.
 - **Elegir otro mapa** conserva las preferencias de vista, porque no pertenecen a la partida en curso.
-- Los valores guardados se normalizan: `fondoVisible` booleano o `null`, `fondoIntensidad` entre 0 y 1 o `null`, y `coloresTerreno` con colores `#rrggbb` válidos solo para ids de terrenos conocidos.
+- Los valores guardados se normalizan: `fondoVisible` booleano o `null`, `fondoIntensidad` entre 0 y 1 o `null`, `coloresTerreno` con colores `#rrggbb` válidos solo para ids de terrenos conocidos y `elementosVisibles` con `false` solo para ids del catálogo de elementos del mapa (cualquier otro valor o id se descarta).
 
 ## Relación con el código y las pruebas
 

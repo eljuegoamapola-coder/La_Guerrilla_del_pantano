@@ -184,7 +184,7 @@ La exportación se puede hacer con errores tras confirmar, pero la plantilla no 
 
 ## 11. Jugar una partida
 
-Esta primera fase del modo juego cubre la **selección de mapa, las estaciones, las oleadas, las apariciones de cigüeñas, la vegetación inicial y los ajustes de vista**. Todavía no incluye fichas de jugadores ni el movimiento de las cigüeñas, y la vegetación es por ahora solo visual.
+Esta primera fase del modo juego cubre la **selección de mapa, las estaciones, las oleadas, las apariciones y el movimiento común de las cigüeñas, la vegetación inicial y los ajustes de vista**. Todavía no incluye fichas de jugadores ni el movimiento de las ranas, y las reglas propias de cada tipo de cigüeña llegarán más adelante.
 
 ### Elegir mapa
 
@@ -224,7 +224,7 @@ Al empezar la partida se baraja un **mazo de 16 cartas de cigüeña** con la com
 
 Al empezar la partida aparece una **rana por jugador**. Cada rana elige un cuadrante al azar entre los que tienen algún nenúfar libre y ocupa un nenúfar libre de ese cuadrante, sin repetir nenúfar; el orden de aparición de los jugadores también es aleatorio. En la plantilla de ejemplo hay 8 nenúfares dentro de cuadrantes (4, 1, 0 y 3), así que caben todas las ranas de 2 a 8 jugadores. Si un mapa tiene menos nenúfares que jugadores, aparecen las que caben y se muestra un aviso. Las ranas permanecen en el mapa durante toda la partida.
 
-Al empezar la partida también se coloca la **vegetación inicial**: 3 fichas en cada sector impar y 4 en cada sector par, sobre casillas de tierra sin marcador de spawn. Con 4 cuadrantes son 14 vegetaciones. La vegetación no vuelve a aparecer al avanzar las oleadas y todavía no tiene efecto en el movimiento.
+Al empezar la partida también se coloca la **vegetación inicial**: 3 fichas en cada sector impar y 4 en cada sector par, sobre casillas de tierra sin marcador de spawn. Con 4 cuadrantes son 14 vegetaciones. La vegetación no vuelve a aparecer al avanzar las oleadas y tanto sus fichas como las casillas de terreno «Vegetación» son obstáculo para el movimiento de las cigüeñas.
 
 ### Estaciones y oleadas
 
@@ -232,8 +232,18 @@ Al empezar la partida también se coloca la **vegetación inicial**: 3 fichas en
 - Al empezar la partida y al empezar cada estación nueva aparecen cigüeñas.
 - El panel derecho muestra la sección **Jugadores** con su contador y la lista numerada de nombres, la **estación**, la **oleada** (por ejemplo `2 / 3`), el resumen `Cigüeñas en el mapa: N / 16 · Ranas: K / J · Vegetación: M`, la sección **Ranas en el mapa** con su contador `K / J` y la lista en orden de aparición (número y nombre del jugador y `Sector N`), la sección **Cigüeñas en el mapa** con el total, la línea **Mazo restante** (cartas que quedan por tipo o «agotado») y la lista de cigüeñas con su número, tipo, dirección (`Mirando N/E/S/O`), sector, casilla de spawn y estación en que apareció, además de la sección **Vegetación en el mapa** con su contador y la lista de vegetaciones con su sector.
 - Las cigüeñas se dibujan con la imagen de su tipo (triángulo con el color y el dibujo de cada tipo: Reproductora, Territorial, Hambrienta, Cazadora y Merodeadora), sin número encima y ajustada a la celda. El triángulo apunta hacia dentro del mapa: las del lado izquierdo miran a la derecha, las del derecho a la izquierda, las de arriba hacia abajo y las de abajo hacia arriba; en empates y esquinas mira el borde más cercano con prioridad horizontal, y en el centro exacto al norte. Las ranas se dibujan como fichas circulares turquesa con el número de su jugador; la vegetación, con su imagen `Recurso/imagenes/Mapa/vegetacion.png` ajustada a la celda sin número (y una ficha verde de respaldo mientras carga).
-- El botón **Finalizar oleada** está siempre disponible en esta fase. Al pulsarlo se pasa a la siguiente oleada; al terminar la oleada 3 empieza la estación siguiente y se sortean sus cigüeñas.
-- El movimiento de cigüeñas o de jugadores al finalizar la oleada llegará en fases posteriores.
+- El botón **Finalizar oleada** está siempre disponible en esta fase. Al pulsarlo primero se mueven todas las cigüeñas y después se pasa a la siguiente oleada; al terminar la oleada 3 empieza la estación siguiente y se sortean sus cigüeñas.
+
+### Movimiento de las cigüeñas
+
+Cada cigüeña muestra en el mapa una **previsualización** de su próximo movimiento: las casillas por las que pasará y su destino aparecen oscurecidas con el color de su tipo en transparencia (el destino, más marcado). Al pulsar **Finalizar oleada**, las cigüeñas recorren exactamente ese camino.
+
+- Cada cigüeña da hasta **3 pasos en cruz** intentando avanzar recta en la dirección en la que mira. Si tiene un obstáculo delante, intenta rodearlo con un paso lateral por un lado (elegido al azar); si tampoco puede, prueba el otro lado; si ambos están bloqueados, se queda quieta ese turno.
+- Son obstáculo las casillas de terreno **Vegetación**, las **fichas de vegetación** y las demás **cigüeñas** (dos cigüeñas nunca comparten casilla).
+- El **agua profunda** se puede volar: cruzarla cuesta 2 movimientos. Si el turno termina sobre agua profunda, la cigüeña queda en mitad del agua y en el siguiente turno sale hacia delante y sigue moviéndose.
+- Si una cigüeña sale por un **borde del mapa**, reaparece por el borde contrario en la misma fila o columna; si esa casilla está ocupada, aparece en la casilla libre más cercana de ese borde.
+- En esta fase las cigüeñas no tienen objetivos: no persiguen ranas, nidos ni vegetación ni se detienen a interactuar. La visión de 3 casillas en los 8 lados queda reservada para las reglas de cada tipo.
+- El movimiento de las ranas de los jugadores llegará en fases posteriores.
 
 ### Cómo aparecen las cigüeñas
 
@@ -274,7 +284,8 @@ El botón **⚙ Ajustes** abre un diálogo que cambia solo cómo ves el mapa en 
 
 - **Fondo de calco:** activa o desactiva **Mostrar fondo**, ajusta la **Intensidad** de 0 a 100 % y usa **Restablecer fondo** para volver a los valores de la plantilla. Si el mapa no tiene imagen de fondo, estos controles aparecen desactivados con un aviso.
 - **Colores de terrenos:** cada uno de los 6 terrenos (Agua poco profunda, Agua profunda, Vegetación, Nenúfar, Tierra y Nidos de huevos) tiene su selector de color y un botón **Restablecer** para volver al color original. El marcador de spawn no cambia.
-- **Restablecer todo:** vuelve a los colores del catálogo y a la visibilidad e intensidad del fondo de la plantilla.
+- **Elementos del mapa:** casillas para mostrar u ocultar la **Cuadrícula**, los **Sectores (líneas y nombres)**, los **Campos de aparición de cigüeñas**, las **Cigüeñas**, las **Ranas** y la **Vegetación**. Ocultar algo solo cambia lo que se ve: la partida sigue colocando cigüeñas, ranas y vegetación y el panel las sigue contando. **Restablecer elementos** vuelve a mostrarlos todos.
+- **Restablecer todo:** vuelve a los colores del catálogo, a la visibilidad e intensidad del fondo de la plantilla y a mostrar todos los elementos del mapa.
 - Los cambios se ven al instante. Al cerrar el diálogo con **Aplicar**, ×, `Esc` o clic fuera se guardan en este navegador y se recuperan al volver a entrar en **Jugar**.
 - **Elegir otro mapa** no borra estos ajustes: son preferencias de vista, no de la partida.
 

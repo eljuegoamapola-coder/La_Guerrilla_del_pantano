@@ -19,13 +19,16 @@
  *   cuadrante al azar, en orden de jugador aleatorio y sin repetir nenúfar.
  * - Al iniciar la partida se colocan vegetaciones: 3 en cada sector impar y
  *   4 en cada sector par, al azar sobre casillas de tierra sin marcador de
- *   spawn. La vegetación es solo visual en esta fase.
- *
- * El movimiento de cigüeñas y jugadores al finalizar las oleadas llegará en
- * una fase posterior; estas reglas solo gestionan las apariciones.
+ *   spawn. La vegetación es solo visual en esta fase (pero las fichas son
+ *   obstáculo para el movimiento de las cigüeñas).
+ * - Al finalizar la oleada, antes de avanzar, todas las cigüeñas ejecutan su
+ *   movimiento común (ver `movimientoCiguena.js`). Después se recalculan los
+ *   caminos de la previsualización. El movimiento de los jugadores y sus
+ *   ranas llegará más adelante.
  */
 
 import { crearIndiceCuadrantes } from './cuadrantes.js';
+import { moverCiguenas, planificarCaminosCiguenas } from './movimientoCiguena.js';
 import {
   DIRECCION_CIGUENA_POR_DEFECTO,
   MAZO_CIGUENA,
@@ -658,31 +661,44 @@ export function crearPartida(mapa, jugadores, nombres, aleatorio = Math.random) 
   );
 
   const { partida, aviso } = aparecerEnEstacionActual(conVegetacion, aleatorio);
-  return { partida, aviso, avisosVegetacion, avisosRanas };
+  return {
+    partida: planificarCaminosCiguenas(partida, aleatorio),
+    aviso,
+    avisosVegetacion,
+    avisosRanas,
+  };
 }
 
 /**
  * Finaliza la oleada actual.
+ * - Primero todas las cigüeñas ejecutan su movimiento planificado.
  * - Si quedan oleadas en la estación, avanza a la siguiente.
  * - Si era la última oleada, empieza la estación siguiente y aparecen sus
  *   cigüeñas (ninguna a partir de la estación 5).
+ * - Al final se recalculan los caminos para la siguiente previsualización.
  * @param {import('../modelo/partida.js').Partida} partida
  * @param {()=>number} [aleatorio]
  * @returns {{partida:import('../modelo/partida.js').Partida, aviso:string|null}}
  */
 export function finalizarOleada(partida, aleatorio = Math.random) {
+  const movida = moverCiguenas(partida);
+
   if (partida.oleada < OLEADAS_POR_ESTACION) {
     return {
-      partida: { ...partida, oleada: partida.oleada + 1 },
+      partida: planificarCaminosCiguenas({ ...movida, oleada: partida.oleada + 1 }, aleatorio),
       aviso: null,
     };
   }
 
   const base = {
-    ...partida,
+    ...movida,
     estacion: partida.estacion + 1,
     oleada: 1,
   };
+  const { partida: trasApariciones, aviso } = aparecerEnEstacionActual(base, aleatorio);
 
-  return aparecerEnEstacionActual(base, aleatorio);
+  return {
+    partida: planificarCaminosCiguenas(trasApariciones, aleatorio),
+    aviso,
+  };
 }

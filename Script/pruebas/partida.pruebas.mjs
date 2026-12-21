@@ -335,6 +335,10 @@ assert.equal(inicio.partida.jugadores, 4);
 assert.deepEqual(inicio.partida.nombresJugadores, nombresInicio);
 assert.notEqual(inicio.partida.nombresJugadores, nombresInicio, 'La partida copia la lista de nombres');
 assert.equal(inicio.partida.ciguenas.length, 4);
+assert.ok(
+  inicio.partida.ciguenas.every((ciguena) => Array.isArray(ciguena.camino)),
+  'Al crear la partida cada cigüeña ya tiene planificado su primer camino',
+);
 assert.equal(inicio.partida.mazoCiguena.length, 16 - 4, 'Cada cigüeña aparición roba una carta');
 assert.equal(inicio.partida.ciguenas.length + inicio.partida.mazoCiguena.length, TAMANO_MAZO_CIGUENA);
 assert.deepEqual(
@@ -465,14 +469,20 @@ assert.deepEqual(
   'Las 16 cigüeñas de la partida reparten exactamente las cartas del mazo',
 );
 
-// Ninguna casilla se repitió y todas son de spawn
+// Ninguna casilla se repitió, todas están dentro del mapa y ninguna pisa vegetación
 const clavesFinales = new Set();
+const clavesVegetacionFinal = new Set(
+  estacion4.partida.vegetaciones.map((vegetacion) => `${vegetacion.x},${vegetacion.y}`),
+);
 for (const ciguena of estacion4.partida.ciguenas) {
   const clave = `${ciguena.x},${ciguena.y}`;
-  assert.equal(clavesFinales.has(clave), false);
+  assert.equal(clavesFinales.has(clave), false, 'Dos cigüeñas no pueden compartir casilla');
   clavesFinales.add(clave);
+  assert.ok(ciguena.x >= 0 && ciguena.x < mapaCompleto.ancho);
+  assert.ok(ciguena.y >= 0 && ciguena.y < mapaCompleto.alto);
   const indice = ciguena.y * mapaCompleto.ancho + ciguena.x;
-  assert.equal(mapaCompleto.casillasSpawn[indice], true);
+  assert.notEqual(mapaCompleto.terrenos[indice], 'vegetacion');
+  assert.equal(clavesVegetacionFinal.has(clave), false, 'Una cigüeña no puede estar sobre una ficha de vegetación');
 }
 assert.equal(clavesFinales.size, 16);
 
@@ -525,8 +535,9 @@ assert.equal(enUnSector.partida.ciguenas.length, 4);
 assert.ok(enUnSector.partida.ciguenas.every((ciguena) => ciguena.sector === 1));
 assert.equal(new Set(enUnSector.partida.ciguenas.map((ciguena) => `${ciguena.x},${ciguena.y}`)).size, 4);
 
-// Saturación: si no hay casillas libres suficientes, aparecen las que caben y se avisa
-const mapaPequeno = crearMapaPrueba({
+// Saturación: si no hay casillas libres suficientes, aparecen las que caben y se avisa.
+// El resto del mapa es vegetación para que las cigüeñas no puedan salir de sus spawns.
+const mapaPequenoBase = crearMapaPrueba({
   ancho: 4,
   alto: 4,
   cuadrantes: [{ x: 0, y: 0, ancho: 4, alto: 4 }],
@@ -535,6 +546,13 @@ const mapaPequeno = crearMapaPrueba({
     { x: 1, y: 0 },
   ],
 });
+const mapaPequeno = pintarCeldas(
+  mapaPequenoBase,
+  celdasDeRectanguloEnMapa(mapaPequenoBase, { x: 0, y: 0, ancho: 4, alto: 4 }).filter(
+    (celda) => !(celda.x === 0 && celda.y === 0) && !(celda.x === 1 && celda.y === 0),
+  ),
+  'vegetacion',
+);
 const saturada = crearPartida(mapaPequeno, 4, nombresPrueba(4), crearAleatorio(33));
 assert.equal(saturada.partida.ciguenas.length, 2);
 assert.equal(saturada.partida.mazoCiguena.length, 14, 'Las cartas no robadas por saturación se quedan en el mazo');

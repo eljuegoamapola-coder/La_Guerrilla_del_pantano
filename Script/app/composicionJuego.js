@@ -73,10 +73,17 @@ export function iniciarJuego() {
 
   function estadoParaRenderizar(estado) {
     const preferencias = estado.preferenciasVista ?? crearPreferenciasVistaIniciales();
+    const elementosVisibles = preferencias.elementosVisibles ?? {};
+    const elementoVisible = (id) => elementosVisibles[id] !== false;
 
     return {
       mapa: estado.mapa,
-      mostrarCuadricula: true,
+      mostrarCuadricula: elementoVisible('cuadricula'),
+      mostrarSectores: elementoVisible('sectores'),
+      mostrarCamposCiguenas: elementoVisible('campos_ciguenas'),
+      mostrarCiguenas: elementoVisible('ciguenas'),
+      mostrarRanas: elementoVisible('ranas'),
+      mostrarVegetaciones: elementoVisible('vegetacion'),
       mostrarCobertura: false,
       cuadranteSeleccionado: null,
       casillaSeleccionada: null,
