@@ -81,11 +81,14 @@ function prepararTexto(ctx, escala) {
  * @param {CanvasRenderingContext2D} ctx
  * @param {import('../../dominio/modelo/mapa.js').DocumentoMapa} mapa
  * @param {HTMLImageElement|null} imagen
+ * @param {{visible?:boolean|null, opacidad?:number|null}|null} [vista] Overrides de vista; null usa los valores de la plantilla.
  */
-export function dibujarFondo(ctx, mapa, imagen) {
+export function dibujarFondo(ctx, mapa, imagen, vista = null) {
   const fondo = mapa.fondo;
+  const visible = vista?.visible ?? fondo.visible;
+  const opacidad = vista?.opacidad ?? fondo.opacidad;
 
-  if (!fondo.visible || !fondo.imagen || !imagen || fondo.opacidad <= 0) {
+  if (!visible || !fondo.imagen || !imagen || opacidad <= 0) {
     return;
   }
 
@@ -99,7 +102,7 @@ export function dibujarFondo(ctx, mapa, imagen) {
   const y = fondo.y * CELDA;
 
   ctx.save();
-  ctx.globalAlpha = fondo.opacidad;
+  ctx.globalAlpha = opacidad;
   ctx.drawImage(imagen, x, y, ancho, alto);
   ctx.restore();
 
@@ -115,12 +118,14 @@ export function dibujarFondo(ctx, mapa, imagen) {
  * Dibuja el terreno de todas las casillas.
  * @param {CanvasRenderingContext2D} ctx
  * @param {import('../../dominio/modelo/mapa.js').DocumentoMapa} mapa
+ * @param {Record<string,string>|null} [coloresTerreno] Overrides de color por id de terreno; null usa el catálogo.
  */
-export function dibujarTerrenos(ctx, mapa) {
+export function dibujarTerrenos(ctx, mapa, coloresTerreno = null) {
   for (let y = 0; y < mapa.alto; y += 1) {
     for (let x = 0; x < mapa.ancho; x += 1) {
-      const terreno = obtenerTerreno(mapa.terrenos[y * mapa.ancho + x]);
-      ctx.fillStyle = terreno?.color ?? '#dfe4dd';
+      const idTerreno = mapa.terrenos[y * mapa.ancho + x];
+      const terreno = obtenerTerreno(idTerreno);
+      ctx.fillStyle = coloresTerreno?.[idTerreno] ?? terreno?.color ?? '#dfe4dd';
       ctx.fillRect(x * CELDA, y * CELDA, CELDA + 0.35, CELDA + 0.35);
     }
   }
@@ -369,6 +374,188 @@ export function dibujarSpawns(ctx, mapa, indiceCuadrantes, escala) {
       ctx.fillText(etiqueta, centroX, centroY);
     }
   }
+
+  ctx.restore();
+}
+
+/**
+ * Dibuja las cigüeñas colocadas en el mapa como fichas numeradas.
+ * El número coincide con el orden de la lista de cigüeñas de la partida.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {Array<import('../../dominio/modelo/partida.js').Ciguena>} ciguenas
+ * @param {number} escala
+ */
+export function dibujarCiguenas(ctx, ciguenas, escala) {
+  if (!Array.isArray(ciguenas) || ciguenas.length === 0) {
+    return;
+  }
+
+  const casillaPantalla = CELDA * escala;
+
+  // A zoom muy bajo solo se dibuja un punto para localizar las cigüeñas.
+  if (casillaPantalla < 13) {
+    ctx.save();
+    ctx.fillStyle = '#b9412f';
+
+    for (const ciguena of ciguenas) {
+      ctx.beginPath();
+      ctx.arc(ciguena.x * CELDA + CELDA / 2, ciguena.y * CELDA + CELDA / 2, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+    return;
+  }
+
+  const radio = CELDA * 0.36;
+  const fuente = Math.max(8, Math.min(CELDA * 0.44, 16 / escala));
+
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = `800 ${fuente}px "Segoe UI", system-ui, sans-serif`;
+
+  ciguenas.forEach((ciguena, indice) => {
+    const centroX = ciguena.x * CELDA + CELDA / 2;
+    const centroY = ciguena.y * CELDA + CELDA / 2;
+
+    ctx.beginPath();
+    ctx.arc(centroX, centroY + 1, radio, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(centroX, centroY, radio, 0, Math.PI * 2);
+    ctx.fillStyle = '#b9412f';
+    ctx.fill();
+    ctx.lineWidth = Math.max(1.2, 2.2 / escala);
+    ctx.strokeStyle = '#f7ecd4';
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(String(indice + 1), centroX, centroY + 0.5 / escala);
+  });
+
+  ctx.restore();
+}
+
+/**
+ * Dibuja las ranas de los jugadores sobre sus nenúfares como fichas circulares
+ * turquesa con el número de jugador (1-based). A zoom muy bajo dibuja solo un
+ * punto para localizarlas.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {Array<import('../../dominio/modelo/partida.js').Rana>} ranas
+ * @param {number} escala
+ */
+export function dibujarRanas(ctx, ranas, escala) {
+  if (!Array.isArray(ranas) || ranas.length === 0) {
+    return;
+  }
+
+  const casillaPantalla = CELDA * escala;
+
+  if (casillaPantalla < 13) {
+    ctx.save();
+    ctx.fillStyle = '#16a085';
+
+    for (const rana of ranas) {
+      ctx.beginPath();
+      ctx.arc(rana.x * CELDA + CELDA / 2, rana.y * CELDA + CELDA / 2, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+    return;
+  }
+
+  const radio = CELDA * 0.36;
+  const fuente = Math.max(8, Math.min(CELDA * 0.44, 16 / escala));
+
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = `800 ${fuente}px "Segoe UI", system-ui, sans-serif`;
+
+  for (const rana of ranas) {
+    const centroX = rana.x * CELDA + CELDA / 2;
+    const centroY = rana.y * CELDA + CELDA / 2;
+
+    ctx.beginPath();
+    ctx.arc(centroX, centroY + 1, radio, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(centroX, centroY, radio, 0, Math.PI * 2);
+    ctx.fillStyle = '#16a085';
+    ctx.fill();
+    ctx.lineWidth = Math.max(1.2, 2.2 / escala);
+    ctx.strokeStyle = '#f7ecd4';
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(String(rana.jugador), centroX, centroY + 0.5 / escala);
+  }
+
+  ctx.restore();
+}
+
+/**
+ * Dibuja las vegetaciones colocadas en el mapa como fichas verdes, igual que
+ * las fichas de cigüeña pero sin número: solo marcan la casilla ocupada.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {Array<import('../../dominio/modelo/partida.js').Vegetacion>} vegetaciones
+ * @param {number} escala
+ */
+export function dibujarVegetaciones(ctx, vegetaciones, escala) {
+  if (!Array.isArray(vegetaciones) || vegetaciones.length === 0) {
+    return;
+  }
+
+  const casillaPantalla = CELDA * escala;
+
+  // A zoom muy bajo solo se dibuja un punto para localizar las vegetaciones.
+  if (casillaPantalla < 13) {
+    ctx.save();
+    ctx.fillStyle = '#3f8f4a';
+
+    for (const vegetacion of vegetaciones) {
+      ctx.beginPath();
+      ctx.arc(
+        vegetacion.x * CELDA + CELDA / 2,
+        vegetacion.y * CELDA + CELDA / 2,
+        2.6,
+        0,
+        Math.PI * 2,
+      );
+      ctx.fill();
+    }
+
+    ctx.restore();
+    return;
+  }
+
+  const radio = CELDA * 0.36;
+
+  ctx.save();
+
+  vegetaciones.forEach((vegetacion) => {
+    const centroX = vegetacion.x * CELDA + CELDA / 2;
+    const centroY = vegetacion.y * CELDA + CELDA / 2;
+
+    ctx.beginPath();
+    ctx.arc(centroX, centroY + 1, radio, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(centroX, centroY, radio, 0, Math.PI * 2);
+    ctx.fillStyle = '#3f8f4a';
+    ctx.fill();
+    ctx.lineWidth = Math.max(1.2, 2.2 / escala);
+    ctx.strokeStyle = '#f7ecd4';
+    ctx.stroke();
+  });
 
   ctx.restore();
 }

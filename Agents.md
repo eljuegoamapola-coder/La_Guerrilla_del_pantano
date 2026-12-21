@@ -4,7 +4,9 @@
 
 Editor web de plantillas para el juego de mesa **La Guerrilla del pantano**. Permite crear una cuadrícula, pintar terrenos, dividir el mapa en cuadrantes, asignar números de grupo de spawn de cigüeña, usar el tablero escaneado como fondo de calco y guardar o exportar la plantilla en JSON.
 
-Esta entrega implementa **solo el editor de mapas**. La gestión de movimientos de cigüeñas, spawns de vegetación y turnos queda para fases posteriores.
+Al abrir la raíz del proyecto aparece una pantalla de inicio (`index.html`) con dos opciones: **Crear mapa**, que entra en el editor, y **Jugar**, que abre el modo juego (`juego.html`).
+
+El modo juego permite elegir un mapa (en modo solo lectura), preparar una partida de 2 a 8 jugadores indicando el nombre obligatorio de cada uno, ajustar la vista (intensidad del fondo y colores de los terrenos) y avanzar por estaciones y oleadas con apariciones de cigüeñas, ranas de los jugadores y vegetación inicial. Esta entrega cubre el editor de mapas y la primera fase del modo juego limitada a **selección de mapa, estaciones, oleadas, apariciones de cigüeñas, ranas de los jugadores, vegetación inicial y ajustes de vista**. El movimiento de cigüeñas y jugadores, las fichas, el efecto de la vegetación y el resto de turnos quedan para fases posteriores.
 
 ## Cómo ejecutar
 
@@ -17,10 +19,12 @@ python3 -m http.server 8000
 Abrir:
 
 ```text
-http://localhost:8000/main.html
+http://localhost:8000/
 ```
 
-No abrir `main.html` con `file://`: los módulos ES y la carga del ejemplo o del tablero necesitan un servidor HTTP. Cualquier servidor estático equivalente sirve.
+La raíz sirve `index.html`, la pantalla de inicio con las opciones **Crear mapa** (abre el editor `main.html`) y **Jugar** (abre el modo juego `juego.html`). El editor también se puede abrir directamente en `http://localhost:8000/main.html`.
+
+No abrir los HTML con `file://`: los módulos ES y la carga del ejemplo o del tablero necesitan un servidor HTTP. Cualquier servidor estático equivalente sirve.
 
 ## Reglas para agentes
 
@@ -38,23 +42,32 @@ No abrir `main.html` con `file://`: los módulos ES y la carga del ejemplo o del
 ## Arquitectura en una mirada
 
 ```text
-main.html
-└── Script/app/arranque.js
-    └── Script/app/composicion.js
-        ├── estado/          → almacén, acciones, historial, selectores
-        ├── dominio/         → modelo, reglas puras y validación
-        ├── interfaz/        → canvas, componentes y eventos
-        ├── infraestructura/ → localStorage, archivos e imágenes
-        ├── utilidades/      → geometría, ids, formato
-        └── pruebas/         → pruebas de humo del dominio con Node
+index.html → Script/app/inicio.js
+└── pantalla de inicio: Crear mapa (a main.html) y Jugar (a juego.html)
+main.html → Script/app/arranque.js
+└── Script/app/composicion.js
+    ├── estado/          → almacén, acciones, historial, selectores
+    ├── dominio/         → modelo, reglas puras y validación
+    ├── interfaz/        → canvas, componentes y eventos
+    ├── infraestructura/ → localStorage, archivos e imágenes
+    ├── utilidades/      → geometría, ids, formato
+    └── pruebas/         → pruebas de humo del dominio con Node
+juego.html → Script/app/arranqueJuego.js
+└── Script/app/composicionJuego.js
+    ├── estado/almacenPartida.js
+    ├── dominio/modelo/partida.js, dominio/reglas/partida.js y dominio/reglas/preferenciasVista.js
+    ├── interfaz/        → lienzo compartido, navegación y componentes de juego
+    └── infraestructura/ → biblioteca local, preferencias de vista y archivos JSON
 ```
 
-`Script/app/` separa el arranque, la composición, el autoguardado, la sincronización del fondo y los flujos de mapa, cuadrantes y fondo.
+`Script/app/` separa la pantalla de inicio, los arranques y composiciones del editor y del modo juego, el autoguardado, la sincronización del fondo y los flujos de mapa, cuadrantes y fondo. El lienzo (`Script/interfaz/lienzo/`) y la sincronización del fondo se comparten entre editor y modo juego.
 
 Pruebas de dominio:
 
 ```bash
 node Script/pruebas/dominio.pruebas.mjs
+node Script/pruebas/partida.pruebas.mjs
+node Script/pruebas/preferenciasVista.pruebas.mjs
 ```
 
 Dirección permitida:
@@ -109,18 +122,38 @@ Validación de exportación:
 - Un cuadrante con casillas de spawn debería tener número de grupo (aviso, no bloqueo).
 - Cada casilla de spawn dentro de un cuadrante debería tener número de casilla único en 1–999 (aviso, no bloqueo).
 
+Modelo del modo juego:
+
+- `partida.mapa` es el documento elegido, en solo lectura: el modo juego nunca modifica ni autoguarda la plantilla.
+- `partida.jugadores`: entero de 2 a 8. Los grupos de 2 a 5 jugadores comparten la tabla «menos de 5». Cada jugador tiene un nombre obligatorio de 1 a 24 caracteres.
+- `partida.nombresJugadores`: lista de nombres (uno por jugador, en orden), recortados y limitados a 24 caracteres. La preparación pide un nombre por jugador antes de iniciar; se permiten nombres repetidos y se muestran en la sección «Jugadores» del panel. Viven solo en memoria y se conservan al avanzar oleadas.
+- `partida.estacion` y `partida.oleada`: 3 oleadas por estación; el juego continúa más allá de la estación 4.
+- `partida.ciguenas`: lista de `{id, x, y, sector, numeroCasilla, estacion}`. Cada cigüeña ocupa una casilla de spawn libre de su sector; nunca hay dos en la misma casilla, aunque aparezcan en estaciones distintas.
+- `partida.ranas`: lista de `{id, jugador, x, y, sector}` con una rana por jugador colocada al iniciar la partida y conservada sin cambios durante toda ella. El orden de aparición de los jugadores es aleatorio; cada rana elige un cuadrante al azar entre los que tienen algún nenúfar libre y un nenúfar libre al azar dentro de él (se permite un nenúfar con marcador de spawn; los nenúfares fuera de cuadrante se ignoran). Nunca hay dos ranas en el mismo nenúfar. Si no caben todas, se colocan las que caben y se avisa.
+- `partida.vegetaciones`: lista de `{id, x, y, sector}` colocada una sola vez al iniciar la partida: 3 vegetaciones en cada sector impar y 4 en cada sector par, elegidas al azar sobre casillas de terreno `tierra` dentro del cuadrante sin marcador de spawn y sin repetir casilla. Por ahora es solo visual; no modifica `partida.mapa`, no cambia con las oleadas y no bloquea el movimiento (pendiente de reglas).
+- Si no caben todas las vegetaciones de un sector, se colocan las que caben y se devuelve un aviso por sector. La preparación avisa si un sector no tiene tierras sin spawn suficientes.
+- Tabla de cigüeñas que aparecen al inicio de las estaciones 1–4: 2–5 jugadores `4, 5, 3, 4`; 6 jugadores `5, 4, 4, 3`; 7 jugadores `6, 3, 3, 4`; 8 jugadores `7, 3, 4, 2`. Máximo total: 16. Desde la estación 5 no aparecen más.
+- Sorteo por cigüeña: primero un sector (cuadrante) al azar entre los que tienen casillas de spawn libres; después una casilla de spawn libre al azar dentro de ese sector. Los sectores sin casillas libres quedan fuera del sorteo.
+- Si no caben todas las cigüeñas de una estación, aparecen las que caben y se muestra un aviso.
+- El botón **Finalizar oleada** está siempre disponible en esta fase: avanza la oleada y, al terminar la tercera, abre la estación siguiente y sortea sus apariciones. El movimiento de jugadores y cigüeñas aún no se aplica.
+- La partida no se guarda en el navegador; vive mientras la página está abierta.
+- `estado.preferenciasVista` guarda overrides de solo vista para el modo juego: `fondoVisible` (`true`/`false`/`null`), `fondoIntensidad` (`0–1`/`null`) y `coloresTerreno` (color `#rrggbb` por id de los 6 terrenos; ausente = catálogo). Nunca modifican la plantilla ni afectan al editor; se persisten en `localStorage['guerrilla-pantano:preferencias-vista']`.
+
 ## Persistencia
 
 - Sesión de trabajo: `localStorage['guerrilla-pantano:sesion']`.
 - Biblioteca: índice `localStorage['guerrilla-pantano:plantillas']` y un registro por plantilla en `guerrilla-pantano:plantilla:<id>`.
+- Preferencias de vista del modo juego: `localStorage['guerrilla-pantano:preferencias-vista']`.
 - Exportación/importación: JSON individual compatible con el esquema actual.
 - La imagen de fondo se reduce y embebe en la plantilla. La cuota típica de `localStorage` es limitada; si falla el guardado se avisa y se puede exportar el JSON.
 
 ## Fuera de alcance en esta fase
 
-- Movimiento automático de cigüeñas.
-- Spawn de vegetación durante la partida.
-- Gestión de turnos o puntuaciones.
+- Movimiento automático de cigüeñas al finalizar cada oleada.
+- Fichas y movimiento de los jugadores en el mapa (las ranas iniciales ya se colocan y se dibujan, pero los jugadores aún no se mueven; la condición de finalizar oleada se activará cuando existan).
+- Efecto de la vegetación en el movimiento (la vegetación inicial ya se coloca y se dibuja, pero es solo visual).
+- Puntuaciones y resto de reglas de turno.
+- Guardar o continuar partidas en el navegador.
 - Backend, cuentas de usuario o sincronización remota.
 - Edición colaborativa.
 
@@ -131,4 +164,4 @@ Validación de exportación:
 - Las reglas nuevas del dominio tienen funciones puras y se pueden probar sin navegador.
 - La validación y los avisos de la plantilla siguen siendo comprensibles.
 - La documentación afectada está actualizada.
-- Se ha ejecutado la lista de `Documentación/pruebas-manuales.md`.
+- Se ha ejecutado la lista de `Documentacion/pruebas/manuales.md`.

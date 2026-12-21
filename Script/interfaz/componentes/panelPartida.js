@@ -1,0 +1,273 @@
+/**
+ * Panel lateral de la partida: estación, oleada, botón para finalizar la
+ * oleada, nombres de los jugadores, lista de ranas, lista de cigüeñas y lista
+ * de vegetaciones colocadas en el mapa.
+ */
+
+import {
+  MAXIMO_CIGUENAS,
+  OLEADAS_POR_ESTACION,
+} from '../../dominio/reglas/partida.js';
+import { crear, vaciar } from '../utilidadesDom.js';
+
+/**
+ * @param {Object} opciones
+ * @param {HTMLElement} opciones.contenedor
+ * @param {()=>void} opciones.alFinalizarOleada
+ * @param {()=>void} opciones.alCambiarMapa
+ */
+export function crearPanelPartida({ contenedor, alFinalizarOleada, alCambiarMapa }) {
+  const nombreMapa = crear('p', { clase: 'panel-subtitulo' });
+  const subtituloMapa = crear('span', { clase: 'texto-sutil' });
+  const contadorJugadores = crear('span', { clase: 'contador', texto: '0' });
+  const listaJugadores = crear('ul', { clase: 'lista-jugadores' });
+  const estacionValor = crear('strong', { clase: 'turno__valor' });
+  const oleadaValor = crear('strong', { clase: 'turno__valor' });
+  const resumen = crear('p', { clase: 'texto-sutil' });
+  const contadorRanas = crear('span', { clase: 'contador', texto: '0' });
+  const listaRanas = crear('ul', { clase: 'lista-ranas' });
+  const contadorCiguenas = crear('span', { clase: 'contador', texto: '0' });
+  const lista = crear('ul', { clase: 'lista-ciguenas' });
+  const contadorVegetaciones = crear('span', { clase: 'contador', texto: '0' });
+  const listaVegetaciones = crear('ul', { clase: 'lista-vegetaciones' });
+
+  contenedor.append(
+    crear(
+      'section',
+      { clase: 'seccion-panel' },
+      crear('h2', { clase: 'panel-titulo', texto: 'Partida' }),
+      nombreMapa,
+      subtituloMapa,
+    ),
+    crear(
+      'section',
+      { clase: 'seccion-panel' },
+      crear(
+        'div',
+        { clase: 'panel-encabezado' },
+        crear('h3', { clase: 'panel-subtitulo', texto: 'Jugadores' }),
+        contadorJugadores,
+      ),
+      listaJugadores,
+    ),
+    crear(
+      'section',
+      { clase: 'seccion-panel' },
+      crear(
+        'div',
+        { clase: 'turno' },
+        crear(
+          'div',
+          { clase: 'turno__bloque' },
+          crear('span', { clase: 'turno__etiqueta', texto: 'Estación' }),
+          estacionValor,
+        ),
+        crear(
+          'div',
+          { clase: 'turno__bloque' },
+          crear('span', { clase: 'turno__etiqueta', texto: 'Oleada' }),
+          oleadaValor,
+        ),
+      ),
+      resumen,
+      crear('button', {
+        clase: 'boton boton--primario boton-partida',
+        tipo: 'button',
+        texto: 'Finalizar oleada',
+        on: { click: alFinalizarOleada },
+      }),
+      crear('p', {
+        clase: 'formulario__ayuda',
+        texto: `Al finalizar la oleada ${OLEADAS_POR_ESTACION} empieza la estación siguiente y aparecen cigüeñas. El movimiento de jugadores y cigüeñas llegará en una fase posterior.`,
+      }),
+    ),
+    crear(
+      'section',
+      { clase: 'seccion-panel' },
+      crear(
+        'div',
+        { clase: 'panel-encabezado' },
+        crear('h3', { clase: 'panel-subtitulo', texto: 'Ranas en el mapa' }),
+        contadorRanas,
+      ),
+      listaRanas,
+    ),
+    crear(
+      'section',
+      { clase: 'seccion-panel' },
+      crear(
+        'div',
+        { clase: 'panel-encabezado' },
+        crear('h3', { clase: 'panel-subtitulo', texto: 'Cigüeñas en el mapa' }),
+        contadorCiguenas,
+      ),
+      lista,
+    ),
+    crear(
+      'section',
+      { clase: 'seccion-panel' },
+      crear(
+        'div',
+        { clase: 'panel-encabezado' },
+        crear('h3', { clase: 'panel-subtitulo', texto: 'Vegetación en el mapa' }),
+        contadorVegetaciones,
+      ),
+      listaVegetaciones,
+    ),
+    crear(
+      'section',
+      { clase: 'seccion-panel' },
+      crear('button', {
+        clase: 'boton boton--fantasma',
+        tipo: 'button',
+        texto: 'Elegir otro mapa',
+        on: { click: alCambiarMapa },
+      }),
+    ),
+  );
+
+  /**
+   * @param {import('../../estado/almacenPartida.js').EstadoJuego} estado
+   */
+  function actualizar(estado) {
+    const partida = estado.partida;
+
+    if (!partida) {
+      return;
+    }
+
+    nombreMapa.textContent = partida.mapa.nombre;
+    subtituloMapa.textContent = `${partida.mapa.ancho} × ${partida.mapa.alto} casillas · ${partida.jugadores} jugadores`;
+    estacionValor.textContent = String(partida.estacion);
+    oleadaValor.textContent = `${partida.oleada} / ${OLEADAS_POR_ESTACION}`;
+    const ranas = Array.isArray(partida.ranas) ? partida.ranas : [];
+    resumen.textContent = `Cigüeñas en el mapa: ${partida.ciguenas.length} / ${MAXIMO_CIGUENAS} · Ranas: ${ranas.length} / ${partida.jugadores} · Vegetación: ${partida.vegetaciones.length}`;
+    contadorCiguenas.textContent = String(partida.ciguenas.length);
+
+    const nombresJugadores = Array.isArray(partida.nombresJugadores)
+      ? partida.nombresJugadores
+      : [];
+    contadorJugadores.textContent = String(nombresJugadores.length);
+    vaciar(listaJugadores);
+
+    if (nombresJugadores.length === 0) {
+      listaJugadores.append(
+        crear('li', { clase: 'estado-lista', texto: 'No hay jugadores en esta partida.' }),
+      );
+    } else {
+      nombresJugadores.forEach((nombre, indice) => {
+        listaJugadores.append(
+          crear(
+            'li',
+            { clase: 'fila-jugador' },
+            crear('span', {
+              clase: 'fila-jugador__numero',
+              texto: String(indice + 1),
+            }),
+            crear('strong', { clase: 'fila-jugador__nombre', texto: nombre }),
+          ),
+        );
+      });
+    }
+
+    contadorRanas.textContent = String(ranas.length);
+    vaciar(listaRanas);
+
+    if (ranas.length === 0) {
+      listaRanas.append(
+        crear('li', { clase: 'estado-lista', texto: 'No hay ranas en el mapa.' }),
+      );
+    } else {
+      ranas.forEach((rana) => {
+        const nombre = nombresJugadores[rana.jugador - 1] ?? `Jugador ${rana.jugador}`;
+        listaRanas.append(
+          crear(
+            'li',
+            { clase: 'fila-ciguena fila-rana' },
+            crear('span', {
+              clase: 'fila-ciguena__numero fila-rana__numero',
+              texto: String(rana.jugador),
+            }),
+            crear(
+              'span',
+              { clase: 'fila-ciguena__datos' },
+              crear('strong', { texto: nombre }),
+              crear('span', {
+                clase: 'texto-sutil',
+                texto: `Sector ${rana.sector}`,
+              }),
+            ),
+          ),
+        );
+      });
+    }
+
+    vaciar(lista);
+
+    if (partida.ciguenas.length === 0) {
+      lista.append(
+        crear('li', {
+          clase: 'estado-lista',
+          texto: 'Todavía no hay cigüeñas en el mapa.',
+        }),
+      );
+    } else {
+      partida.ciguenas.forEach((ciguena, indice) => {
+        lista.append(
+          crear(
+            'li',
+            { clase: 'fila-ciguena' },
+            crear('span', { clase: 'fila-ciguena__numero', texto: String(indice + 1) }),
+            crear(
+              'span',
+              { clase: 'fila-ciguena__datos' },
+              crear('strong', { texto: `Cigüeña ${indice + 1}` }),
+              crear('span', {
+                clase: 'texto-sutil',
+                texto: `Sector ${ciguena.sector} · Casilla ${ciguena.numeroCasilla ?? '?'} · Estación ${ciguena.estacion}`,
+              }),
+            ),
+          ),
+        );
+      });
+    }
+
+    contadorVegetaciones.textContent = String(partida.vegetaciones.length);
+
+    vaciar(listaVegetaciones);
+
+    if (partida.vegetaciones.length === 0) {
+      listaVegetaciones.append(
+        crear('li', {
+          clase: 'estado-lista',
+          texto: 'No hay vegetación en el mapa.',
+        }),
+      );
+      return;
+    }
+
+    partida.vegetaciones.forEach((vegetacion, indice) => {
+      listaVegetaciones.append(
+        crear(
+          'li',
+          { clase: 'fila-ciguena fila-vegetacion' },
+          crear('span', {
+            clase: 'fila-ciguena__numero fila-vegetacion__numero',
+            texto: String(indice + 1),
+          }),
+          crear(
+            'span',
+            { clase: 'fila-ciguena__datos' },
+            crear('strong', { texto: `Vegetación ${indice + 1}` }),
+            crear('span', {
+              clase: 'texto-sutil',
+              texto: `Sector ${vegetacion.sector}`,
+            }),
+          ),
+        ),
+      );
+    });
+  }
+
+  return { actualizar };
+}

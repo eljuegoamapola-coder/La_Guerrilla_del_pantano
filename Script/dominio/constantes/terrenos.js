@@ -32,7 +32,7 @@ export const TERRENOS = Object.freeze([
     nombreCorto: 'Vegetación',
     color: '#3f8f4a',
     colorTexto: '#f3fff2',
-    descripcion: 'Vegetación del pantano; futura zona de aparición.',
+    descripcion: 'Vegetación del pantano.',
   },
   {
     id: 'nenufar',

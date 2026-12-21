@@ -1,0 +1,534 @@
+/* ==========================================================================
+   Modo juego (juego.html)
+   ========================================================================== */
+
+.juego {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  background:
+    radial-gradient(circle at 18% 0%, rgba(52, 94, 67, 0.18), transparent 34%),
+    linear-gradient(160deg, #0c1511 0%, #0a120e 100%);
+}
+
+.juego__cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 16px;
+  border-bottom: 1px solid var(--borde-suave);
+  background: rgba(10, 18, 14, 0.72);
+}
+
+.juego__marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--texto);
+  font-size: 14px;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.juego__marca:hover {
+  color: var(--acento-claro);
+}
+
+.juego__cabecera-derecha {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.juego__etiqueta {
+  padding: 2px 9px;
+  border: 1px solid rgba(226, 174, 74, 0.32);
+  border-radius: 20px;
+  background: rgba(226, 174, 74, 0.1);
+  color: var(--acento-claro);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.juego__enlace {
+  color: var(--texto-suave);
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.juego__enlace:hover {
+  color: var(--texto);
+}
+
+.juego__cuerpo {
+  min-height: 0;
+}
+
+/* --------------------------------------------------------------------------
+   Pasos: elegir mapa y preparar partida
+   -------------------------------------------------------------------------- */
+
+.juego-paso {
+  height: 100%;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.juego-paso__contenido {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(920px, 100%);
+  margin: 0 auto;
+}
+
+.juego-paso__titulo {
+  font-size: 20px;
+  font-weight: 750;
+}
+
+.juego-paso__descripcion {
+  max-width: 720px;
+  color: var(--texto-suave);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.tarjeta-juego {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  padding: 18px;
+  border: 1px solid var(--borde-suave);
+  border-radius: var(--radio);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent 34%),
+    var(--panel);
+  box-shadow: var(--sombra-suave);
+}
+
+.tarjeta-juego__titulo {
+  font-size: 13.5px;
+  font-weight: 750;
+}
+
+.selector-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.preparacion-contenedor {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.preparacion-mapa {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.preparacion-mapa__nombre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.preparacion-mapa__nombre strong {
+  font-size: 15px;
+  font-weight: 750;
+}
+
+.preparacion-datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.dato-juego {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--borde-suave);
+  border-radius: 9px;
+  background: var(--panel-2);
+}
+
+.dato-juego__etiqueta {
+  color: var(--texto-tenue);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.dato-juego__valor {
+  color: var(--texto);
+  font-size: 18px;
+  font-weight: 750;
+  line-height: 1.2;
+}
+
+.avisos-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.aviso-item {
+  padding: 7px 9px;
+  border: 1px solid var(--borde-suave);
+  border-radius: 6px;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.aviso-item--aviso {
+  border-color: rgba(232, 183, 90, 0.34);
+  background: rgba(232, 183, 90, 0.08);
+  color: var(--aviso);
+}
+
+.aviso-item--error {
+  border-color: rgba(224, 106, 97, 0.35);
+  background: rgba(160, 55, 48, 0.14);
+  color: #f1aaa4;
+}
+
+.preparacion-selector {
+  max-width: 220px;
+}
+
+.preparacion-jugadores-grupo {
+  gap: 6px;
+}
+
+.preparacion-jugadores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 8px;
+}
+
+.tabla-apariciones {
+  width: 100%;
+  border-collapse: collapse;
+  overflow: hidden;
+  border: 1px solid var(--borde-suave);
+  border-radius: 9px;
+  font-size: 12px;
+  text-align: center;
+}
+
+.tabla-apariciones th,
+.tabla-apariciones td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--borde-suave);
+}
+
+.tabla-apariciones thead th {
+  background: var(--panel-2);
+  color: var(--texto-tenue);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.tabla-apariciones tbody th {
+  background: var(--panel-2);
+  color: var(--texto-suave);
+  font-weight: 650;
+  text-align: left;
+}
+
+.tabla-apariciones td {
+  color: var(--texto);
+  font-family: var(--fuente-mono);
+  font-weight: 700;
+}
+
+.tabla-apariciones td:last-child {
+  color: var(--acento-claro);
+}
+
+.preparacion-acciones {
+  justify-content: flex-end;
+  padding-top: 4px;
+}
+
+/* --------------------------------------------------------------------------
+   Partida
+   -------------------------------------------------------------------------- */
+
+.juego-partida {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  gap: 10px;
+  height: 100%;
+  min-height: 0;
+  padding: 10px;
+}
+
+.juego-partida__lienzo {
+  min-width: 0;
+  min-height: 0;
+}
+
+#lienzo-juego-interaccion {
+  cursor: grab;
+}
+
+#lienzo-juego-interaccion.arrastrando {
+  cursor: grabbing;
+}
+
+.juego-vista-controles {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--borde-fuerte);
+  border-radius: 8px;
+  background: rgba(15, 26, 20, 0.88);
+  box-shadow: var(--sombra-suave);
+}
+
+#btn-juego-ajustes {
+  margin-left: 4px;
+}
+
+.ajustes-vista {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ajustes-vista__bloque {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 10px 11px;
+  border: 1px solid var(--borde-suave);
+  border-radius: 9px;
+  background: var(--panel-2);
+}
+
+.ajustes-vista__titulo {
+  color: var(--texto);
+  font-size: 11.5px;
+  font-weight: 750;
+}
+
+.ajustes-vista__nota {
+  color: var(--texto-tenue);
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.ajustes-vista__colores {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ajustes-vista__fila-color {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 46px auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.ajustes-vista__nombre {
+  color: var(--texto-suave);
+  font-size: 11px;
+}
+
+.ajustes-vista__color {
+  width: 46px;
+  min-width: 46px;
+}
+
+.ajustes-vista__acciones-linea {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.ajustes-vista__restablecer-todo {
+  margin-right: auto;
+}
+
+.juego-panel {
+  gap: 13px;
+}
+
+.turno {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.turno__bloque {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 8px;
+  border: 1px solid var(--borde);
+  border-radius: 9px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.025), transparent),
+    var(--panel-2);
+}
+
+.turno__etiqueta {
+  color: var(--texto-tenue);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.turno__valor {
+  color: var(--acento-claro);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.boton-partida {
+  width: 100%;
+  min-height: 36px;
+  font-size: 12.5px;
+}
+
+.lista-ciguenas,
+.lista-vegetaciones,
+.lista-ranas {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.lista-ciguenas .estado-lista,
+.lista-vegetaciones .estado-lista,
+.lista-ranas .estado-lista {
+  padding: 16px 12px;
+  font-size: 11px;
+}
+
+.fila-ciguena {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--borde-suave);
+  border-radius: 8px;
+  background: var(--panel-2);
+}
+
+.fila-ciguena__numero {
+  display: grid;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border: 1px solid #f7ecd4;
+  border-radius: 50%;
+  background: #b9412f;
+  color: #ffffff;
+  font-family: var(--fuente-mono);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.fila-vegetacion__numero {
+  background: #3f8f4a;
+}
+
+.fila-rana__numero {
+  background: #16a085;
+}
+
+.fila-ciguena__datos {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.fila-ciguena__datos strong {
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.fila-ciguena__datos .texto-sutil {
+  font-size: 10px;
+}
+
+.lista-jugadores {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.lista-jugadores .estado-lista {
+  padding: 16px 12px;
+  font-size: 11px;
+}
+
+.fila-jugador {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--borde-suave);
+  border-radius: 8px;
+  background: var(--panel-2);
+}
+
+.fila-jugador__numero {
+  display: grid;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border: 1px solid var(--borde-fuerte);
+  border-radius: 50%;
+  background: rgba(226, 174, 74, 0.12);
+  color: var(--acento-claro);
+  font-family: var(--fuente-mono);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.fila-jugador__nombre {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .juego-partida {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) minmax(200px, 42%);
+  }
+}

@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0f1c15" />
+    <meta
+      name="description"
+      content="Modo juego de La Guerrilla del pantano: elige un mapa y sigue las estaciones, oleadas, apariciones de cigüeñas y ranas de los jugadores."
+    />
+    <title>La Guerrilla del pantano · Jugar</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%90%B8%3C/text%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="./Recurso/estilos/variables.css" />
+    <link rel="stylesheet" href="./Recurso/estilos/base.css" />
+    <link rel="stylesheet" href="./Recurso/estilos/layout.css" />
+    <link rel="stylesheet" href="./Recurso/estilos/componentes.css" />
+    <link rel="stylesheet" href="./Recurso/estilos/juego.css" />
+  </head>
+  <body>
+    <div class="juego">
+      <header class="juego__cabecera">
+        <a class="juego__marca" href="./index.html" title="Volver a la pantalla de inicio">
+          <span aria-hidden="true">🐸</span>
+          <span>La Guerrilla del pantano</span>
+        </a>
+        <div class="juego__cabecera-derecha">
+          <span class="juego__etiqueta">Modo juego</span>
+          <a class="juego__enlace" href="./index.html">Inicio</a>
+        </div>
+      </header>
+
+      <main class="juego__cuerpo">
+        <section id="paso-mapa" class="juego-paso" aria-labelledby="titulo-paso-mapa">
+          <div class="juego-paso__contenido">
+            <h1 id="titulo-paso-mapa" class="juego-paso__titulo">Elegir mapa</h1>
+            <p class="juego-paso__descripcion">
+              Elige una plantilla guardada en este navegador, importa un archivo JSON o carga el
+              ejemplo. El mapa se abre en modo solo lectura: jugar no modifica la plantilla.
+            </p>
+            <div id="contenedor-selector-mapas"></div>
+          </div>
+        </section>
+
+        <section
+          id="paso-preparacion"
+          class="juego-paso"
+          hidden
+          aria-labelledby="titulo-paso-preparacion"
+        >
+          <div class="juego-paso__contenido">
+            <h1 id="titulo-paso-preparacion" class="juego-paso__titulo">Preparar partida</h1>
+            <p class="juego-paso__descripcion">
+              Revisa el mapa, elige el número de jugadores y escribe el nombre de cada uno antes
+              de empezar.
+            </p>
+            <div id="contenedor-preparacion" class="preparacion-contenedor"></div>
+          </div>
+        </section>
+
+        <section id="paso-partida" class="juego-partida" hidden aria-label="Partida en curso">
+          <div id="area-lienzo-juego" class="area-lienzo juego-partida__lienzo">
+            <canvas id="lienzo-juego-mapa" class="lienzo lienzo--mapa"></canvas>
+            <canvas id="lienzo-juego-interaccion" class="lienzo lienzo--interaccion"></canvas>
+            <div class="juego-vista-controles" role="group" aria-label="Vista del mapa">
+              <button
+                class="boton boton--icono"
+                type="button"
+                id="btn-juego-alejar"
+                aria-label="Alejar"
+                title="Alejar"
+              >
+                −
+              </button>
+              <span class="nivel-zoom" id="juego-nivel-zoom">100 %</span>
+              <button
+                class="boton boton--icono"
+                type="button"
+                id="btn-juego-acercar"
+                aria-label="Acercar"
+                title="Acercar"
+              >
+                +
+              </button>
+              <button
+                class="boton boton--pequeno"
+                type="button"
+                id="btn-juego-encajar"
+                title="Centrar el mapa"
+              >
+                Encajar
+              </button>
+              <button
+                class="boton boton--pequeno"
+                type="button"
+                id="btn-juego-ajustes"
+                aria-label="Ajustes de vista"
+                title="Ajustes de vista"
+              >
+                ⚙ Ajustes
+              </button>
+            </div>
+          </div>
+
+          <aside
+            id="contenedor-panel-partida"
+            class="panel juego-panel"
+            aria-label="Jugadores, ranas, estaciones, oleadas y cigüeñas"
+          ></aside>
+        </section>
+      </main>
+    </div>
+
+    <div id="capa-notificaciones" class="capa-notificaciones" aria-live="polite"></div>
+    <input
+      id="entrada-importar-juego"
+      type="file"
+      accept=".json,application/json"
+      hidden
+    />
+
+    <script type="module" src="./Script/app/arranqueJuego.js"></script>
+  </body>
+</html>

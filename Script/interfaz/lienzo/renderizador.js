@@ -10,13 +10,16 @@ import {
   dibujarBordeMapa,
   dibujarCeldaHover,
   dibujarCeldaSeleccionada,
+  dibujarCiguenas,
   dibujarCobertura,
   dibujarCuadricula,
   dibujarCuadrantes,
   dibujarFondo,
   dibujarPrevisualizacion,
+  dibujarRanas,
   dibujarSpawns,
   dibujarTerrenos,
+  dibujarVegetaciones,
 } from './capas.js';
 import {
   crearCamara,
@@ -62,6 +65,19 @@ export function crearRenderizador({
   let frame = null;
   let observador = null;
   let destruido = false;
+  let encajarPendiente = false;
+
+  function encajarEnVista() {
+    const mapa = obtenerEstado().mapa;
+
+    if (!mapa) {
+      return;
+    }
+
+    encajarCamara(camara, mapa.ancho, mapa.alto, vistaAncho, vistaAlto, 42);
+    solicitarTodo();
+    notificarVista();
+  }
 
   function ajustarTamano() {
     const rect = contenedor.getBoundingClientRect();
@@ -82,6 +98,12 @@ export function crearRenderizador({
       canvas.height = Math.max(1, Math.round(vistaAlto * dpr));
       canvas.style.width = `${vistaAncho}px`;
       canvas.style.height = `${vistaAlto}px`;
+    }
+
+    if (encajarPendiente && vistaAncho > 0 && vistaAlto > 0) {
+      encajarPendiente = false;
+      encajarEnVista();
+      return;
     }
 
     solicitarTodo();
@@ -134,8 +156,8 @@ export function crearRenderizador({
     }
 
     aplicarTransformacionMapa(contextoMapa);
-    dibujarTerrenos(contextoMapa, mapa);
-    dibujarFondo(contextoMapa, mapa, imagenFondo);
+    dibujarTerrenos(contextoMapa, mapa, estado.coloresTerreno ?? null);
+    dibujarFondo(contextoMapa, mapa, imagenFondo, estado.fondoVista ?? null);
 
     if (estado.mostrarCuadricula) {
       dibujarCuadricula(contextoMapa, mapa.ancho, mapa.alto, camara.escala);
@@ -158,6 +180,19 @@ export function crearRenderizador({
 
     const indiceCuadrantes = crearIndiceCuadrantes(mapa);
     dibujarSpawns(contextoMapa, mapa, indiceCuadrantes, camara.escala);
+
+    if (Array.isArray(estado.vegetaciones) && estado.vegetaciones.length > 0) {
+      dibujarVegetaciones(contextoMapa, estado.vegetaciones, camara.escala);
+    }
+
+    if (Array.isArray(estado.ciguenas) && estado.ciguenas.length > 0) {
+      dibujarCiguenas(contextoMapa, estado.ciguenas, camara.escala);
+    }
+
+    if (Array.isArray(estado.ranas) && estado.ranas.length > 0) {
+      dibujarRanas(contextoMapa, estado.ranas, camara.escala);
+    }
+
     dibujarBordeMapa(contextoMapa, mapa.ancho, mapa.alto, camara.escala);
   }
 
@@ -269,9 +304,15 @@ export function crearRenderizador({
         return;
       }
 
-      encajarCamara(camara, mapa.ancho, mapa.alto, vistaAncho, vistaAlto, 42);
-      solicitarTodo();
-      notificarVista();
+      // Si el lienzo aún no tiene tamaño visible (por ejemplo, una sección
+      // oculta), se encajará en cuanto el observador de tamaño lo mida.
+      if (vistaAncho <= 0 || vistaAlto <= 0) {
+        encajarPendiente = true;
+        return;
+      }
+
+      encajarPendiente = false;
+      encajarEnVista();
     },
 
     acercar(puntoX, puntoY) {

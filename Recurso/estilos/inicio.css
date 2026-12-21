@@ -1,0 +1,175 @@
+/* ==========================================================================
+   Pantalla de inicio (index.html)
+   ========================================================================== */
+
+.inicio {
+  display: grid;
+  height: 100%;
+  padding: 24px;
+  overflow: auto;
+  background:
+    radial-gradient(900px 520px at 50% 12%, rgba(35, 74, 47, 0.5), transparent 70%),
+    radial-gradient(circle at 50% 55%, rgba(121, 161, 133, 0.07), transparent 62%),
+    var(--fondo);
+}
+
+.tarjeta-inicio {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(560px, 100%);
+  margin: auto;
+  padding: 34px 34px 26px;
+  border: 1px solid rgba(121, 161, 133, 0.26);
+  border-radius: 18px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 50%),
+    rgba(17, 31, 23, 0.95);
+  box-shadow: 0 26px 70px rgba(0, 0, 0, 0.48);
+  text-align: center;
+}
+
+.tarjeta-inicio__icono {
+  font-size: 52px;
+  line-height: 1;
+  filter: drop-shadow(0 5px 9px rgba(0, 0, 0, 0.32));
+}
+
+.tarjeta-inicio__titulo {
+  font-size: 24px;
+  font-weight: 750;
+  letter-spacing: 0.01em;
+}
+
+.tarjeta-inicio__descripcion {
+  color: var(--texto-suave);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.tarjeta-inicio .texto-sutil {
+  margin-top: 4px;
+  color: var(--texto-tenue);
+  font-size: 10px;
+}
+
+.tarjeta-inicio__opciones {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+/* --------------------------------------------------------------------------
+   Opciones del menú
+   -------------------------------------------------------------------------- */
+
+.opcion {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  width: 100%;
+  padding: 13px 16px;
+  border: 1px solid var(--borde-fuerte);
+  border-radius: 12px;
+  background: var(--panel-2);
+  color: var(--texto);
+  text-align: left;
+  transition:
+    border-color 120ms ease,
+    background 120ms ease,
+    transform 80ms ease;
+}
+
+.opcion:hover:not(:disabled) {
+  border-color: rgba(226, 174, 74, 0.74);
+  background: var(--panel-3);
+}
+
+.opcion:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.opcion:disabled {
+  opacity: 0.62;
+}
+
+.opcion--principal {
+  border-color: #efc66f;
+  background: linear-gradient(180deg, #f0c66c, #d9a43f);
+  color: #1d2b20;
+}
+
+.opcion--principal:hover {
+  border-color: #ffe0a0;
+  background: linear-gradient(180deg, #f6d17e, #e3af4b);
+}
+
+.opcion__numero {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 1px solid var(--borde-fuerte);
+  border-radius: 9px;
+  background: rgba(0, 0, 0, 0.16);
+  color: var(--texto-suave);
+  font-family: var(--fuente-mono);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.opcion--principal .opcion__numero {
+  border-color: rgba(29, 43, 32, 0.38);
+  background: rgba(255, 255, 255, 0.25);
+  color: #1d2b20;
+}
+
+.opcion__cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.opcion__titulo-linea {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.opcion__titulo {
+  font-size: 14.5px;
+  font-weight: 750;
+}
+
+.opcion--principal .opcion__titulo {
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.opcion__texto {
+  color: var(--texto-suave);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.opcion--principal .opcion__texto {
+  color: rgba(29, 43, 32, 0.78);
+}
+
+.opcion__icono {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid var(--borde-suave);
+  border-radius: 9px;
+  background: rgba(0, 0, 0, 0.16);
+  font-size: 17px;
+}
+
+.opcion--principal .opcion__icono {
+  border-color: rgba(29, 43, 32, 0.3);
+  background: rgba(255, 255, 255, 0.22);
+}

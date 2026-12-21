@@ -25,6 +25,7 @@ export const MAXIMO_LADO_IMAGEN = 2400;
 /** Claves de almacenamiento local. */
 export const CLAVE_SESION = 'guerrilla-pantano:sesion';
 export const CLAVE_PLANTILLAS = 'guerrilla-pantano:plantillas';
+export const CLAVE_PREFERENCIAS_VISTA = 'guerrilla-pantano:preferencias-vista';
 export const ESQUEMA_ACTUAL = 3;
 
 export const NOMBRE_APLICACION = 'La Guerrilla del pantano';

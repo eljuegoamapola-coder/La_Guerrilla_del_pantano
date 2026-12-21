@@ -1,0 +1,268 @@
+# Pruebas manuales
+
+## Preparación
+
+```bash
+cd "Ruta del proyecto"
+python3 -m http.server 8000
+```
+
+Abrir `http://localhost:8000/` en un navegador de escritorio. Usar una ventana de al menos 1280 × 800 para comprobar el diseño completo. Para probar el editor directamente, se puede abrir `http://localhost:8000/main.html`; para el modo juego, `http://localhost:8000/juego.html`.
+
+## Lista de comprobación
+
+### Pantalla de inicio
+
+- [ ] Al abrir `http://localhost:8000/` aparece la pantalla de inicio sin errores en la consola.
+- [ ] Se ven las dos opciones numeradas: **1 · Crear mapa** y **2 · Jugar**.
+- [ ] La opción **1 · Crear mapa** abre el editor de mapas (`main.html`).
+- [ ] La opción **2 · Jugar** abre el modo juego (`juego.html`).
+- [ ] El botón Atrás del navegador (y el enlace **Inicio** en el modo juego) vuelven a la pantalla de inicio.
+- [ ] El editor sigue cargando sin errores al abrir `http://localhost:8000/main.html` directamente.
+
+### Modo juego: elegir mapa y preparar partida
+
+- [ ] Al pulsar **2 · Jugar** se abre `juego.html` sin errores en la consola.
+- [ ] El paso **Elegir mapa** muestra la biblioteca de plantillas de este navegador, **Cargar ejemplo** e **Importar JSON**.
+- [ ] Las plantillas de la biblioteca solo ofrecen **Jugar** (no se pueden editar ni eliminar desde aquí).
+- [ ] **Cargar ejemplo** pasa a **Preparar partida** con el resumen del mapa: 4 / 4 sectores con spawn, 8 casillas de spawn, 16 como máximo de cigüeñas, 14 como vegetación al inicio y 8 nenúfares.
+- [ ] El resumen avisa de que la plantilla de ejemplo permite colocar como máximo 8 cigüeñas.
+- [ ] La preparación explica la regla de las ranas (una por jugador, en un nenúfar de un cuadrante al azar sin repetir nenúfar) y que la vegetación aparece solo al empezar la partida: 3 fichas por sector impar y 4 por sector par sobre tierra sin spawn.
+- [ ] **Importar JSON** carga una plantilla exportada; un archivo inválido muestra un error claro.
+- [ ] El selector de jugadores ofrece de 2 a 8 y actualiza la tabla:
+  - 2–5 jugadores: `4, 5, 3, 4` (total 16).
+  - 6 jugadores: `5, 4, 4, 3` (total 16).
+  - 7 jugadores: `6, 3, 3, 4` (total 16).
+  - 8 jugadores: `7, 3, 4, 2` (total 16).
+- [ ] Debajo del selector aparecen tantos campos de nombre como jugadores (4 por defecto), vacíos, con `Jugador 1`… como marcador y un máximo de 24 caracteres.
+- [ ] Pulsar **Empezar partida** con algún nombre vacío no inicia la partida: muestra el aviso «Escribe el nombre del jugador N antes de empezar la partida.» y enfoca el primer campo vacío. Al escribir en un campo o cambiar el número de jugadores, el aviso desaparece.
+- [ ] Al cambiar el número de jugadores se añaden o quitan campos conservando los nombres ya escritos (por ejemplo 4 → 2 → 4 recupera todos); también se conservan tras **Volver a elegir mapa** y cargar otro mapa.
+- [ ] Con todos los nombres escritos, **Empezar partida** inicia la partida y el panel muestra la sección **Jugadores** con su contador y la lista numerada de nombres.
+- [ ] Los nombres repetidos están permitidos y los espacios al principio o al final se recortan al empezar.
+- [ ] **Volver a elegir mapa** regresa al paso de selección sin pedir confirmación y sin perder cambios en la biblioteca.
+- [ ] Un mapa sin cuadrantes o sin casillas de spawn muestra los avisos correspondientes.
+- [ ] Un mapa sin nenúfares dentro de cuadrantes avisa de que no aparecerá ninguna rana; uno con menos de 8 nenúfares indica cuántas ranas caben como máximo.
+- [ ] Un mapa sin casillas de tierra sin spawn en algún sector avisa de cuántas vegetaciones permite ese sector (o de que no aparecerá ninguna).
+- [ ] **Empezar partida** entra en la partida mostrando la estación 1 y la oleada `1 / 3`.
+
+### Modo juego: estaciones, oleadas y cigüeñas
+
+- [ ] Con 4 jugadores y la plantilla de ejemplo aparecen 4 cigüeñas al empezar la estación 1.
+- [ ] Cada cigüeña se dibuja como una ficha numerada sobre una casilla de spawn; ninguna casilla tiene dos cigüeñas.
+- [ ] La lista lateral muestra cada cigüeña con su número, sector, casilla y estación de aparición.
+- [ ] **Finalizar oleada** está siempre habilitado y avanza `1 / 3` → `2 / 3` → `3 / 3` sin cambiar las cigüeñas.
+- [ ] Al finalizar la oleada 3 empieza la **estación 2**, oleada `1 / 3`, y se sortean las cigüeñas de la nueva estación.
+- [ ] En la plantilla de ejemplo, la estación 2 avisa de que solo han aparecido 4 de 5 cigüeñas porque no quedan casillas de spawn libres.
+- [ ] Pueden aparecer varias cigüeñas en el mismo sector sin repetir casilla.
+- [ ] Al llegar a la estación 5 no aparecen más cigüeñas y las oleadas siguen avanzando.
+- [ ] Los nombres de la sección **Jugadores** del panel se conservan al avanzar oleadas y estaciones; al recargar `juego.html` se pierden con la partida.
+
+### Modo juego: ranas de los jugadores
+
+- [ ] Con 4 jugadores y la plantilla de ejemplo, al pulsar **Empezar partida** se notifica «Aparecen 4 ranas: una por jugador, sobre nenúfares.» y aparecen 4 ranas desde el principio de la partida.
+- [ ] Cada rana está sobre una casilla de terreno `nenufar` dentro de un cuadrante, y ninguna casilla tiene dos ranas.
+- [ ] Ninguna rana aparece en el cuadrante C del ejemplo (no tiene nenúfares).
+- [ ] Cada rana se dibuja como una ficha circular turquesa (`#16a085`) con el número del jugador (1–4); a zoom bajo se ve un punto turquesa.
+- [ ] El panel muestra la sección **Ranas en el mapa** con contador `4 / 4`, el resumen `Ranas: 4 / 4` y una fila por rana en orden de aparición con el número y nombre del jugador y `Sector N`.
+- [ ] El orden de la lista de ranas (y de los jugadores en el mapa) es aleatorio y puede variar entre partidas; el número de la ficha siempre coincide con el jugador de la fila.
+- [ ] Al avanzar oleadas y estaciones las ranas no cambian ni se vuelve a notificar su aparición; al recargar `juego.html` se pierden con la partida.
+- [ ] Un mapa con menos nenúfares que jugadores coloca solo las ranas que caben y muestra el aviso «Solo aparecen X de Y ranas: no hay más nenúfares libres.»; un mapa sin nenúfares dentro de cuadrantes no coloca ninguna y avisa.
+- [ ] Un nenúfar con marcador de spawn de cigüeña puede recibir una rana; los nenúfares fuera de cuadrantes se ignoran.
+
+### Modo juego: vegetación inicial
+
+- [ ] Al pulsar **Empezar partida** se notifica cuántas vegetaciones aparecen: 3 por sector impar y 4 por sector par (14 con 4 cuadrantes).
+- [ ] El resumen del panel muestra `Vegetación: 14` y la sección **Vegetación en el mapa** lista las 14 fichas con su sector.
+- [ ] Por sector aparecen exactamente 3 en los impares (1 y 3) y 4 en los pares (2 y 4); ninguna casilla se repite.
+- [ ] Todas las vegetaciones caen sobre casillas de tierra sin marcador de spawn y se dibujan como fichas circulares verdes sin número.
+- [ ] Al avanzar oleadas y empezar estaciones nuevas la vegetación no cambia (sigue en 14) y no se vuelve a notificar.
+- [ ] Un mapa con pocas casillas de tierra sin spawn en un sector coloca las que caben y muestra un aviso por sector; si no cabe ninguna, avisa de que no aparecerá vegetación en él.
+- [ ] Un mapa sin cuadrantes avisa de que no aparecerá vegetación.
+- [ ] La rueda del ratón hace zoom y el arrastre desplaza la vista.
+- [ ] Los botones `−`, `+`, **Encajar** y el doble clic centran o ajustan la vista.
+- [ ] **Elegir otro mapa** pide confirmación: **Seguir jugando** (o cerrar el diálogo) conserva la partida y **Abandonar** vuelve a la selección de mapa.
+- [ ] El mapa no se modifica en el editor ni en la biblioteca tras jugar.
+- [ ] Al recargar `juego.html` la partida no se conserva: se vuelve a **Elegir mapa**.
+
+### Modo juego: ajustes de vista
+
+- [ ] Durante la partida aparece el botón **⚙ Ajustes** junto a los controles de zoom y abre el diálogo **Ajustes de vista** sin errores en la consola.
+- [ ] Con la plantilla de ejemplo (sin imagen de fondo), los controles de fondo aparecen desactivados y se muestra un aviso.
+- [ ] Con un mapa que tenga imagen de fondo, **Mostrar fondo** permite mostrarlo aunque la plantilla lo traiga oculto y **Intensidad** cambia su opacidad en vivo de 0 a 100 %.
+- [ ] **Restablecer fondo** devuelve la visibilidad y la intensidad a los valores de la plantilla.
+- [ ] Se ven los 6 terrenos con su color actual; cambiar un color repinta el mapa al instante sin modificar la plantilla.
+- [ ] **Restablecer** en un terreno vuelve a su color del catálogo y **Restablecer todo** limpia todos los ajustes.
+- [ ] **Aplicar**, ×, `Esc` y clic fuera cierran el diálogo y guardan los ajustes; al recargar `juego.html` y volver a una partida los ajustes siguen aplicados.
+- [ ] **Elegir otro mapa** conserva los ajustes de vista.
+- [ ] El editor (`main.html`) sigue mostrando los colores originales del catálogo y el fondo de la plantilla sin cambios aunque se hayan personalizado los ajustes en el modo juego.
+
+### Carga y estado vacío
+
+- [ ] La página carga sin errores en la consola.
+- [ ] Se ve el estado vacío con los botones **Crear mapa**, **Cargar ejemplo** e **Importar JSON**.
+- [ ] **Cargar ejemplo** abre la plantilla de 16 × 16 con cuatro cuadrantes, lagunas, arroyo y casillas de spawn.
+- [ ] Los paneles muestran 100 % de cobertura y cuatro grupos de spawn.
+
+### Creación de mapas
+
+- [ ] **Nuevo** permite indicar nombre, ancho, alto y terreno inicial.
+- [ ] Los valores fuera de 1–100 se rechazan con un mensaje.
+- [ ] Se puede crear un mapa de 1 × 1 y otro de 100 × 100.
+- [ ] El mapa se rellena con el terreno base elegido.
+- [ ] Al intentar crear otro mapa con uno abierto se pide confirmación.
+- [ ] Cancelar la confirmación conserva el mapa actual.
+
+### Pintado
+
+- [ ] El pincel pinta al arrastrar sin dejar huecos.
+- [ ] El relleno por inundación pinta solo la zona conectada del mismo terreno.
+- [ ] El rectángulo previsualiza y pinta al soltar.
+- [ ] El borrador devuelve las casillas al terreno base.
+- [ ] El gotero selecciona el terreno (o el spawn) de la casilla y vuelve al pincel.
+- [ ] Se pueden pintar los seis terrenos y el marcador Spawn.
+- [ ] Marcar una casilla de spawn muestra su identificador `N.M` encima del terreno.
+- [ ] Añadir varias casillas de spawn en un cuadrante las numera 1, 2, 3...
+- [ ] En otro cuadrante la numeración empieza de nuevo en 1.
+- [ ] Quitar un spawn y volver a marcarlo no reutiliza el número (usa el siguiente).
+- [ ] Deshacer revierte un trazo completo.
+- [ ] Rehacer vuelve a aplicar el cambio.
+- [ ] El historial no crea una entrada por cada celda de un mismo trazo.
+
+### Cámara y lienzo
+
+- [ ] La rueda hace zoom manteniendo el punto bajo el cursor.
+- [ ] `Espacio` + arrastrar desplaza la vista.
+- [ ] **Encajar** centra el mapa y ajusta el zoom.
+- [ ] Los botones `+`, `−` y el porcentaje funcionan.
+- [ ] La barra de estado muestra coordenadas, terreno, cuadrante y spawn bajo el cursor.
+- [ ] La cuadrícula se oculta a zoom muy bajo.
+
+### Cuadrantes
+
+- [ ] Se puede dibujar un cuadrante arrastrando.
+- [ ] Un cuadrante fuera del mapa se rechaza.
+- [ ] Un cuadrante solapado se rechaza y se avisa.
+- [ ] La cobertura incompleta se marca en gris y en el panel.
+- [ ] Los solapes se marcan en rojo.
+- [ ] **Generar rejilla** reemplaza los cuadrantes y cubre exactamente todo el mapa.
+- [ ] Editar nombre, color, posición y tamaño actualiza el mapa.
+- [ ] **Dividir ↔** y **Dividir ↕** generan dos cuadrantes que cubren la zona original.
+- [ ] Eliminar un cuadrante conserva el terreno y actualiza la cobertura.
+- [ ] Al seleccionar un terreno después de dibujar cuadrantes, se vuelve al pincel.
+
+### Spawn de cigüeña
+
+- [ ] El número de grupo se puede editar manualmente en el cuadrante.
+- [ ] Las casillas con spawn del cuadrante muestran el identificador `N.M`.
+- [ ] Pintar Spawn encima de agua, vegetación o tierra no cambia el suelo.
+- [ ] Pintar un terreno encima de un spawn conserva el marcador.
+- [ ] El Borrador quita primero el spawn y conserva el terreno; una segunda pasada devuelve la casilla al terreno base.
+- [ ] Sin número se muestra `?` o `N.?` y la validación avisa.
+- [ ] Los spawns fuera de un cuadrante son un error de validación.
+- [ ] Los grupos aparecen agrupados en el panel de validación.
+- [ ] Al abrir o importar una plantilla sin números se pregunta si numerarlos automáticamente.
+
+### Selección y edición de casillas
+
+- [ ] La herramienta **Seleccionar** (`S`) activa el cursor de selección.
+- [ ] Al hacer clic en una casilla, se resalta y se selecciona su cuadrante.
+- [ ] El panel derecho muestra posición, terreno, cuadrante e identificador.
+- [ ] Se puede editar el número de casilla de un spawn (1–999).
+- [ ] Un valor fuera de rango, vacío o duplicado se rechaza con un aviso.
+- [ ] `Esc` limpia la selección de casilla y cuadrante.
+
+### Fondo de calco
+
+- [ ] **Tablero escaneado** carga `Base_completa.webp` y se ve sobre el terreno.
+- [ ] Se puede cargar otra imagen desde archivo.
+- [ ] Opacidad, escala y visibilidad modifican la imagen.
+- [ ] **Mover fondo** permite arrastrarla.
+- [ ] **Recentrar** recupera la colocación inicial.
+- [ ] **Quitar** elimina la imagen.
+- [ ] El fondo se conserva al guardar y recargar.
+
+### Persistencia
+
+- [ ] El autoguardado recupera el mapa al recargar la página.
+- [ ] **Guardar** añade la plantilla a la biblioteca.
+- [ ] **Abrir** lista las plantillas guardadas.
+- [ ] Abrir una plantilla pide confirmación y la carga correctamente.
+- [ ] Eliminar una plantilla la quita de la biblioteca tras confirmar.
+- [ ] Exportar descarga un `.json` con nombre seguro.
+- [ ] Importar un `.json` exportado reconstruye dimensiones, terrenos, cuadrantes y fondo.
+- [ ] Un JSON corrupto o con terrenos desconocidos se rechaza con un mensaje claro.
+- [ ] Exportar una plantilla con huecos o solapes pide confirmación.
+
+### Interacción general
+
+- [ ] Los atajos `B`, `G`, `R`, `E`, `I`, `S`, `C`, `F` cambian de herramienta.
+- [ ] Los atajos funcionan aunque el foco esté en un botón de la interfaz.
+- [ ] Los atajos no interfieren al escribir en campos.
+- [ ] Los diálogos se cierran con `Esc` y con el botón ×.
+- [ ] Las notificaciones informan de errores y éxitos sin bloquear la edición.
+- [ ] No aparecen errores en la consola durante los flujos anteriores.
+
+## Pruebas automáticas del dominio
+
+Requiere Node.js 22 o superior.
+
+```bash
+node Script/pruebas/dominio.pruebas.mjs
+node Script/pruebas/partida.pruebas.mjs
+node Script/pruebas/preferenciasVista.pruebas.mjs
+```
+
+Las primeras comprueban pintado inmutable, relleno, cuadrantes, solapes, cobertura, spawns, serialización, la plantilla de ejemplo y el historial. Las de `partida.pruebas.mjs` comprueban la tabla de apariciones por número de jugadores, la normalización y validación de los nombres de jugadores (recorte, límite de 24 caracteres, relleno defensivo, obligatoriedad, copia en la partida y conservación al finalizar oleadas), la progresión de estaciones y oleadas, el sorteo determinista con aleatorio inyectado, la ausencia de casillas repetidas, la saturación de spawns, el tope de 16 cigüeñas, que desde la estación 5 no aparecen más cigüeñas, las ranas de los jugadores (una por jugador, siempre sobre nenúfar dentro de cuadrante y sin repetir, orden de jugadores en permutación aleatoria, determinismo con semilla, saturación con aviso, idempotencia, conservación al avanzar oleadas, inclusión de nenúfares con spawn e ignorado de nenúfares fuera de cuadrante) y la vegetación inicial: 3 por sector impar y 4 por sector par, solo sobre tierra sin spawn, saturación por sector con avisos, que no cambia al avanzar las oleadas y que una segunda llamada no supera la cuota. Las de `preferenciasVista.pruebas.mjs` comprueban la normalización de colores hexadecimales, la intensidad del fondo, los ids de terreno permitidos y el descarte de valores no válidos.
+
+## Comprobaciones técnicas realizadas durante el desarrollo
+
+Se verificó con Firefox headless y WebDriver:
+
+- Carga inicial sin error fatal.
+- Creación de un mapa de 16 × 16.
+- Pintado de agua profunda con trazo continuo.
+- Creación de un cuadrante que cubre todo el mapa.
+- Asignación del grupo de spawn `40`.
+- Pintado de dos casillas de spawn y visualización del grupo.
+- Deshacer y rehacer del trazo.
+- Carga del tablero escaneado como fondo y persistencia tras recargar.
+- Guardado en biblioteca, apertura, eliminación y confirmaciones.
+- Generación de una rejilla de 4 × 4.
+- Importación del ejemplo desde archivo.
+- Comprobación de que no se registran errores de JavaScript.
+
+En el modo juego se verificó en el navegador:
+
+- Apertura de `juego.html` desde la pantalla de inicio sin errores de consola.
+- Carga de la plantilla de ejemplo y actualización de la tabla al cambiar de jugadores.
+- Campos de nombre obligatorios en la preparación: sin nombres muestra aviso y enfoca el primer campo vacío sin iniciar; con nombres completa la lista de la sección **Jugadores** del panel y conserva lo escrito al cambiar el número de jugadores.
+- Inicio de partida con la estación 1 y 4 cigüeñas colocadas en casillas de spawn distintas.
+- La preparación muestra los nenúfares disponibles (8 en el ejemplo) y, al empezar la partida, aparece una rana por jugador sobre nenúfares distintos (4 con 4 jugadores, ninguna en el cuadrante sin nenúfares), con ficha turquesa numerada, notificación, contador `K / J` y lista en el panel; las ranas no cambian al avanzar oleadas.
+- La preparación muestra la vegetación prevista (14 en el ejemplo) y, al empezar la partida, se colocan 3 vegetaciones por sector impar y 4 por sector par solo sobre tierra sin spawn (14 en total), con su notificación, contador y lista en el panel.
+- Al avanzar oleadas la vegetación permanece en 14 y las fichas verdes se dibujan como círculos `#3f8f4a` con punto a zoom bajo.
+- Avance de oleadas y comienzo de la estación 2 con aviso por saturación en la plantilla de ejemplo.
+- Confirmación al abandonar la partida y vista de solo lectura (sin cambios en el editor).
+- Zoom con botones y encaje del mapa.
+- Diálogo **Ajustes de vista**: controles de fondo desactivados sin imagen, cambio de color de terreno con repintado inmediato, guardado al cerrar, recuperación tras recargar y restablecimiento.
+- Mapa de prueba con imagen de fondo: mostrar fondo, cambiar intensidad y comprobar el repintado; **Restablecer todo** vuelve a los valores de la plantilla.
+- Comprobación de que el editor sigue cargando y funcionando tras los cambios en el lienzo, sin aplicar los ajustes de vista del modo juego.
+
+También se ejecutaron pruebas de dominio en Node sobre:
+
+- Inmutabilidad del pintado.
+- Relleno por inundación.
+- Creación y validación de cuadrantes.
+- Detección de solapes.
+- División de cuadrantes.
+- Generación de rejillas.
+- Cálculo de cobertura.
+- Análisis de spawns.
+- Serialización y deserialización.
+- Historial del almacén.
+- Tabla de apariciones del modo juego por número de jugadores.
+- Nombres de jugadores: normalización con recorte, límite de 24 caracteres y relleno defensivo; validación estricta en `crearPartida`; conservación al cambiar oleadas y estaciones.
+- Progresión de estaciones y oleadas.
+- Colocación aleatoria de cigüeñas sin repetir casilla, saturación y tope de 16.
+- Ranas de los jugadores: una por jugador sobre nenúfar dentro de cuadrante sin repetir, orden de aparición aleatorio, reproducibilidad con semilla, saturación con aviso, idempotencia, inclusión de nenúfares con spawn, ignorado de nenúfares fuera de cuadrante y conservación al avanzar oleadas.
+- Vegetación inicial: 3 por sector impar y 4 por sector par, solo sobre tierra sin spawn, reproducibilidad con semilla, saturación con avisos por sector, estabilidad al avanzar oleadas e idempotencia de la cuota.
+- Normalización de las preferencias de vista: colores, intensidad del fondo, terrenos permitidos y valores inválidos.

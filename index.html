@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0f1c15" />
+    <meta
+      name="description"
+      content="Pantalla de inicio de La Guerrilla del pantano: crear mapas del juego de mesa o jugar una partida."
+    />
+    <title>La Guerrilla del pantano · Inicio</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%90%B8%3C/text%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="./Recurso/estilos/variables.css" />
+    <link rel="stylesheet" href="./Recurso/estilos/base.css" />
+    <link rel="stylesheet" href="./Recurso/estilos/inicio.css" />
+  </head>
+  <body>
+    <div class="inicio">
+      <section class="tarjeta-inicio" aria-label="Opciones de La Guerrilla del pantano">
+        <span class="tarjeta-inicio__icono" aria-hidden="true">🐸</span>
+        <h1 class="tarjeta-inicio__titulo">La Guerrilla del pantano</h1>
+        <p class="tarjeta-inicio__descripcion">
+          Bienvenido al pantano. Elige por dónde empezar.
+        </p>
+
+        <div class="tarjeta-inicio__opciones">
+          <button class="opcion opcion--principal" type="button" id="btn-crear-mapa">
+            <span class="opcion__numero" aria-hidden="true">1</span>
+            <span class="opcion__cuerpo">
+              <span class="opcion__titulo-linea">
+                <strong class="opcion__titulo">Crear mapa</strong>
+              </span>
+              <span class="opcion__texto">
+                Diseña plantillas del tablero: cuadrícula, terrenos, cuadrantes y spawns.
+              </span>
+            </span>
+            <span class="opcion__icono" aria-hidden="true">🗺️</span>
+          </button>
+
+          <button class="opcion" type="button" id="btn-jugar">
+            <span class="opcion__numero" aria-hidden="true">2</span>
+            <span class="opcion__cuerpo">
+              <span class="opcion__titulo-linea">
+                <strong class="opcion__titulo">Jugar</strong>
+              </span>
+              <span class="opcion__texto">
+                Elige un mapa y sigue las estaciones, oleadas y apariciones de cigüeñas.
+              </span>
+            </span>
+            <span class="opcion__icono" aria-hidden="true">🎮</span>
+          </button>
+        </div>
+
+        <p class="texto-sutil">El botón Atrás del navegador vuelve a esta pantalla desde el editor o el modo juego.</p>
+      </section>
+    </div>
+
+    <script type="module" src="./Script/app/inicio.js"></script>
+  </body>
+</html>

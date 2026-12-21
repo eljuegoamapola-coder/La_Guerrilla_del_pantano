@@ -2,11 +2,20 @@
  * Persistencia en localStorage: sesión actual y biblioteca de plantillas.
  */
 
-import { CLAVE_PLANTILLAS, CLAVE_SESION, ESQUEMA_ACTUAL } from '../dominio/constantes/limites.js';
+import {
+  CLAVE_PLANTILLAS,
+  CLAVE_PREFERENCIAS_VISTA,
+  CLAVE_SESION,
+  ESQUEMA_ACTUAL,
+} from '../dominio/constantes/limites.js';
 import {
   deserializarDocumento,
   prepararParaExportar,
 } from '../dominio/servicios/serializacion.js';
+import {
+  crearPreferenciasVistaIniciales,
+  normalizarPreferenciasVista,
+} from '../dominio/reglas/preferenciasVista.js';
 
 const PREFIJO_PLANTILLA = 'guerrilla-pantano:plantilla:';
 
@@ -186,5 +195,51 @@ export function eliminarPlantilla(id) {
   almacen.removeItem(PREFIJO_PLANTILLA + id);
   const lista = listarPlantillas().filter((elemento) => elemento.id !== id);
   almacen.setItem(CLAVE_PLANTILLAS, JSON.stringify(lista));
+}
+
+/**
+ * Carga las preferencias de vista del modo juego.
+ * Si no existen o están corruptas, devuelve las preferencias por defecto.
+ * @returns {import('../dominio/reglas/preferenciasVista.js').PreferenciasVista}
+ */
+export function cargarPreferenciasVista() {
+  const almacen = obtenerAlmacen();
+  const texto = almacen.getItem(CLAVE_PREFERENCIAS_VISTA);
+
+  if (!texto) {
+    return crearPreferenciasVistaIniciales();
+  }
+
+  try {
+    const datos = JSON.parse(texto);
+
+    if (!datos || typeof datos !== 'object' || Array.isArray(datos)) {
+      throw new Error('El formato guardado no es válido.');
+    }
+
+    return normalizarPreferenciasVista(datos);
+  } catch (error) {
+    console.warn('Las preferencias de vista no se pudieron recuperar:', error);
+    almacen.removeItem(CLAVE_PREFERENCIAS_VISTA);
+    return crearPreferenciasVistaIniciales();
+  }
+}
+
+/**
+ * Guarda las preferencias de vista del modo juego en su propia clave local.
+ * @param {import('../dominio/reglas/preferenciasVista.js').PreferenciasVista} preferencias
+ * @returns {import('../dominio/reglas/preferenciasVista.js').PreferenciasVista}
+ */
+export function guardarPreferenciasVista(preferencias) {
+  const almacen = obtenerAlmacen();
+  const normalizadas = normalizarPreferenciasVista(preferencias);
+
+  try {
+    almacen.setItem(CLAVE_PREFERENCIAS_VISTA, JSON.stringify(normalizadas));
+  } catch {
+    throw new Error('No se pudieron guardar los ajustes de vista en este navegador.');
+  }
+
+  return normalizadas;
 }
 
