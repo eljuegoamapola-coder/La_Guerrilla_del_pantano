@@ -36,6 +36,8 @@ import {
 } from '../infraestructura/archivosJson.js';
 import { formatearPorcentaje } from '../utilidades/formato.js';
 import { crearSincronizacionFondo } from './sincronizacionFondo.js';
+import { crearSincronizacionImagenesCiguena } from './sincronizacionImagenesCiguena.js';
+import { crearSincronizacionImagenesVegetacion } from './sincronizacionImagenesVegetacion.js';
 
 const RUTA_EJEMPLO = './Recurso/plantillas/ejemplo-16x16.json';
 
@@ -102,6 +104,18 @@ export function iniciarJuego() {
   });
 
   renderizador.iniciar();
+
+  const sincronizacionImagenesCiguena = crearSincronizacionImagenesCiguena({
+    renderizador,
+    notificaciones,
+  });
+  sincronizacionImagenesCiguena.sincronizar();
+
+  const sincronizacionImagenesVegetacion = crearSincronizacionImagenesVegetacion({
+    renderizador,
+    notificaciones,
+  });
+  sincronizacionImagenesVegetacion.sincronizar();
 
   const sincronizacionFondo = crearSincronizacionFondo({ renderizador, notificaciones });
   const navegacion = crearNavegacion({

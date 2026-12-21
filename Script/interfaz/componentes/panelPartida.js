@@ -1,14 +1,50 @@
 /**
  * Panel lateral de la partida: estación, oleada, botón para finalizar la
- * oleada, nombres de los jugadores, lista de ranas, lista de cigüeñas y lista
- * de vegetaciones colocadas en el mapa.
+ * oleada, nombres de los jugadores, lista de ranas, lista de cigüeñas (con su
+ * tipo y las cartas que quedan en el mazo) y lista de vegetaciones colocadas
+ * en el mapa.
  */
 
 import {
   MAXIMO_CIGUENAS,
   OLEADAS_POR_ESTACION,
 } from '../../dominio/reglas/partida.js';
+import {
+  DIRECCION_CIGUENA_POR_DEFECTO,
+  obtenerDireccionCiguena,
+  obtenerTipoCiguena,
+  TIPO_CIGUENA_POR_DEFECTO,
+  TIPOS_CIGUENA,
+} from '../../dominio/constantes/tiposCiguena.js';
 import { crear, vaciar } from '../utilidadesDom.js';
+
+/**
+ * Devuelve la definición del tipo de una cigüeña, con el tipo por defecto si
+ * el identificador no existe en el catálogo.
+ * @param {unknown} tipo
+ * @returns {(typeof TIPOS_CIGUENA)[number]}
+ */
+function tipoDeCiguena(tipo) {
+  return (
+    obtenerTipoCiguena(tipo) ??
+    obtenerTipoCiguena(TIPO_CIGUENA_POR_DEFECTO) ??
+    TIPOS_CIGUENA[0]
+  );
+}
+
+/**
+ * Devuelve la etiqueta corta de la dirección de una cigüeña, con la
+ * dirección por defecto si el identificador no existe.
+ * @param {unknown} direccion
+ * @returns {string}
+ */
+function etiquetaDireccionCiguena(direccion) {
+  return (
+    obtenerDireccionCiguena(direccion)?.etiqueta ??
+    obtenerDireccionCiguena(DIRECCION_CIGUENA_POR_DEFECTO)?.etiqueta ??
+    'N'
+  );
+}
 
 /**
  * @param {Object} opciones
@@ -27,6 +63,7 @@ export function crearPanelPartida({ contenedor, alFinalizarOleada, alCambiarMapa
   const contadorRanas = crear('span', { clase: 'contador', texto: '0' });
   const listaRanas = crear('ul', { clase: 'lista-ranas' });
   const contadorCiguenas = crear('span', { clase: 'contador', texto: '0' });
+  const mazoRestante = crear('div', { clase: 'mazo-restante' });
   const lista = crear('ul', { clase: 'lista-ciguenas' });
   const contadorVegetaciones = crear('span', { clase: 'contador', texto: '0' });
   const listaVegetaciones = crear('ul', { clase: 'lista-vegetaciones' });
@@ -101,6 +138,7 @@ export function crearPanelPartida({ contenedor, alFinalizarOleada, alCambiarMapa
         crear('h3', { clase: 'panel-subtitulo', texto: 'Cigüeñas en el mapa' }),
         contadorCiguenas,
       ),
+      mazoRestante,
       lista,
     ),
     crear(
@@ -202,6 +240,33 @@ export function crearPanelPartida({ contenedor, alFinalizarOleada, alCambiarMapa
       });
     }
 
+    const mazo = Array.isArray(partida.mazoCiguena) ? partida.mazoCiguena : [];
+    vaciar(mazoRestante);
+    mazoRestante.append(crear('span', { clase: 'mazo-restante__etiqueta', texto: 'Mazo restante' }));
+
+    if (mazo.length === 0) {
+      mazoRestante.append(crear('span', { clase: 'texto-sutil', texto: 'agotado' }));
+    } else {
+      const restantes = new Map();
+      for (const tipo of mazo) {
+        restantes.set(tipo, (restantes.get(tipo) ?? 0) + 1);
+      }
+
+      for (const tipo of TIPOS_CIGUENA) {
+        const cantidad = restantes.get(tipo.id) ?? 0;
+
+        if (cantidad === 0) {
+          continue;
+        }
+
+        const ficha = crear('span', { clase: 'mazo-restante__ficha' });
+        const punto = crear('span', { clase: 'punto-tipo' });
+        punto.style.background = tipo.color;
+        ficha.append(punto, `${tipo.nombre} × ${cantidad}`);
+        mazoRestante.append(ficha);
+      }
+    }
+
     vaciar(lista);
 
     if (partida.ciguenas.length === 0) {
@@ -213,18 +278,24 @@ export function crearPanelPartida({ contenedor, alFinalizarOleada, alCambiarMapa
       );
     } else {
       partida.ciguenas.forEach((ciguena, indice) => {
+        const tipo = tipoDeCiguena(ciguena.tipo);
+        const direccion = etiquetaDireccionCiguena(ciguena.direccion);
+        const numero = crear('span', { clase: 'fila-ciguena__numero', texto: String(indice + 1) });
+        numero.style.background = tipo.color;
+        numero.title = `Tipo: ${tipo.nombre}`;
+
         lista.append(
           crear(
             'li',
             { clase: 'fila-ciguena' },
-            crear('span', { clase: 'fila-ciguena__numero', texto: String(indice + 1) }),
+            numero,
             crear(
               'span',
               { clase: 'fila-ciguena__datos' },
               crear('strong', { texto: `Cigüeña ${indice + 1}` }),
               crear('span', {
                 clase: 'texto-sutil',
-                texto: `Sector ${ciguena.sector} · Casilla ${ciguena.numeroCasilla ?? '?'} · Estación ${ciguena.estacion}`,
+                texto: `${tipo.nombre} · Mirando ${direccion} · Sector ${ciguena.sector} · Casilla ${ciguena.numeroCasilla ?? '?'} · Estación ${ciguena.estacion}`,
               }),
             ),
           ),

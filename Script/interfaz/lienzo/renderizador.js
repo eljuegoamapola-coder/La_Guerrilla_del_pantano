@@ -58,6 +58,8 @@ export function crearRenderizador({
   let vistaAlto = 0;
   let dpr = 1;
   let imagenFondo = null;
+  let imagenVegetacion = null;
+  let imagenesCiguenas = {};
   let celdaHover = null;
   let previsualizacion = null;
   let mapaSucio = true;
@@ -182,11 +184,11 @@ export function crearRenderizador({
     dibujarSpawns(contextoMapa, mapa, indiceCuadrantes, camara.escala);
 
     if (Array.isArray(estado.vegetaciones) && estado.vegetaciones.length > 0) {
-      dibujarVegetaciones(contextoMapa, estado.vegetaciones, camara.escala);
+      dibujarVegetaciones(contextoMapa, estado.vegetaciones, camara.escala, imagenVegetacion);
     }
 
     if (Array.isArray(estado.ciguenas) && estado.ciguenas.length > 0) {
-      dibujarCiguenas(contextoMapa, estado.ciguenas, camara.escala);
+      dibujarCiguenas(contextoMapa, estado.ciguenas, camara.escala, imagenesCiguenas);
     }
 
     if (Array.isArray(estado.ranas) && estado.ranas.length > 0) {
@@ -386,6 +388,17 @@ export function crearRenderizador({
 
     establecerImagenFondo(imagen) {
       imagenFondo = imagen;
+      solicitarMapa();
+    },
+
+    establecerImagenesCiguena(imagenes) {
+      imagenesCiguenas = imagenes && typeof imagenes === 'object' ? imagenes : {};
+      solicitarMapa();
+    },
+
+    establecerImagenVegetacion(datos) {
+      imagenVegetacion =
+        datos && typeof datos === 'object' && datos.imagen && datos.recorte ? datos : null;
       solicitarMapa();
     },
 

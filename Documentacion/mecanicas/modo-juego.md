@@ -8,7 +8,7 @@ El modo juego implementado en `juego.html` cubre:
 - preparar una partida de 2 a 8 jugadores indicando el nombre obligatorio de cada uno;
 - ajustar la vista de la partida (visibilidad e intensidad del fondo y colores de los terrenos);
 - avanzar por estaciones y oleadas;
-- sortear y colocar cigüeñas al inicio de cada estación;
+- sortear y colocar cigüeñas al inicio de cada estación, con su tipo sacado de un mazo de 16 cartas barajado al empezar;
 - colocar una rana por jugador sobre nenúfares al empezar la partida;
 - colocar la vegetación inicial al empezar la partida.
 
@@ -41,6 +41,7 @@ Muestra:
 - selector de **número de jugadores** de 2 a 8 (valor inicial: 4);
 - un campo de texto **Nombres de jugadores** por cada jugador (`Jugador 1`, `Jugador 2`...), vacío al empezar y de 24 caracteres como máximo;
 - tabla de cigüeñas por estación para el número de jugadores elegido;
+- resumen **Mazo de cigüeñas · 16 cartas** con un punto del color de cada tipo, su nombre y cuántas cartas hay (Reproductora × 5, Territorial × 4, Hambrienta × 3, Cazadora × 2, Merodeadora × 2) y una ayuda que explica el robo sin reemplazo;
 - botones **Volver a elegir mapa** (vuelve al paso 1 sin confirmación) y **Empezar partida**.
 
 **Empezar partida** exige que todos los campos visibles tengan nombre. Si falta alguno, no inicia la partida: muestra un aviso en la propia tarjeta («Escribe el nombre del jugador N antes de empezar la partida.») y lleva el foco al primer campo vacío. Al escribir en cualquier campo o cambiar el número de jugadores, el aviso desaparece.
@@ -69,9 +70,10 @@ La ayuda de la preparación resume la regla de las ranas: al empezar la partida 
   - **Estación** actual y **Oleada** en formato `oleada / 3`;
   - resumen `Cigüeñas en el mapa: N / 16 · Ranas: K / J · Vegetación: M`;
   - botón **Finalizar oleada**, siempre habilitado en esta fase;
+  - sección **Cigüeñas en el mapa** con su contador, la línea **Mazo restante** con las cartas que quedan por tipo (o «agotado») y la lista de cigüeñas;
   - ayuda que indica que al finalizar la oleada 3 empieza la estación siguiente y aparecen cigüeñas, y que el movimiento de jugadores y cigüeñas llegará en una fase posterior;
   - sección **Ranas en el mapa** con su contador `K / J` y la lista en orden de aparición, con el número del jugador y su nombre en negrita y `Sector N`;
-  - lista numerada de cigüeñas con `Sector N · Casilla M · Estación E` (o `Casilla ?` si la casilla no tiene número);
+  - lista numerada de cigüeñas con `Tipo · Sector N · Casilla M · Estación E` (o `Casilla ?` si la casilla no tiene número); la ficha numerada de cada fila lleva el color de su tipo;
   - sección **Vegetación en el mapa** con su contador y la lista numerada de vegetaciones con `Sector N`;
   - botón **Elegir otro mapa**.
 - Al pulsar **Elegir otro mapa** durante una partida se pide confirmación con el diálogo **Abandonar la partida**: «Se perderá el progreso de la partida actual. El mapa guardado no se modifica.», con las opciones **Seguir jugando** y **Abandonar**. Si se confirma, se vuelve a **Elegir mapa** y se limpia el estado de la partida.
@@ -125,11 +127,13 @@ Las cigüeñas aparecen únicamente al inicio de las estaciones 1 a 4. A partir 
 
 Las cigüeñas de una estación se colocan de una en una:
 
+0. Antes de la primera cigüeña de la partida, el mazo ya está barajado (ver «Mazo de cigüeñas») y cada aparición roba su carta superior.
 1. Se calculan los sectores que todavía tienen alguna casilla de spawn libre (sin ninguna cigüeña).
 2. Se elige un sector al azar con el mismo peso entre todos los sectores con casillas libres.
 3. Dentro del sector elegido se elige una casilla de spawn libre al azar.
-4. Se crea la cigüeña en esa casilla con el sector, el número de casilla (`numeroCasilla`) y la estación actual.
-5. Se repite para la siguiente cigüeña, de modo que la casilla recién ocupada ya no está libre.
+4. Se roba la carta superior del mazo: su tipo se guarda en la cigüeña y la carta sale del mazo.
+5. Se crea la cigüeña en esa casilla con el sector, el número de casilla (`numeroCasilla`), la estación actual, el tipo robado y la dirección calculada a partir de la casilla (ver «Dirección e imágenes de las cigüeñas»).
+6. Se repite para la siguiente cigüeña, de modo que la casilla recién ocupada ya no está libre y la siguiente cigüeña roba la carta que ahora queda arriba.
 
 Consecuencias:
 
@@ -143,7 +147,8 @@ Consecuencias:
 - Si no caben todas las cigüeñas programadas para una estación, aparecen las que caben y se devuelve un aviso:
   - si no aparece ninguna: «No quedan casillas de spawn libres para las cigüeñas de la estación N.»;
   - si aparecen algunas: «Solo han aparecido X de Y cigüeñas en la estación N: no quedan casillas de spawn libres.».
-- `aparecerCiguena` comprueba también el máximo de 16 cigüeñas; al alcanzarlo devuelve error y no añade más. La tabla completa suma 16 y no hay apariciones desde la estación 5.
+- `aparecerCiguena` comprueba también el máximo de 16 cigüeñas y que queden cartas en el mazo; si falla la colocación (máximo, mazo agotado o sin casillas libres) no se roba ninguna carta. La tabla completa suma 16, igual que el mazo, y no hay apariciones desde la estación 5.
+- Con saturación de spawns, las cartas que no se roban se quedan en `partida.mazoCiguena` y no se produce ningún error adicional.
 - La plantilla de ejemplo `ejemplo-16x16.json` tiene 8 casillas de spawn (2 por sector), por lo que permite colocar como máximo 8 cigüeñas: con 4 jugadores aparecen 4 en la estación 1 y solo 4 de las 5 previstas en la estación 2, con el aviso correspondiente.
 
 ### Azar y reproducibilidad
@@ -151,6 +156,50 @@ Consecuencias:
 - Las reglas de `Script/dominio/reglas/partida.js` reciben una función `aleatorio` inyectable; en producción usan `Math.random`.
 - `Script/utilidades/aleatorio.js` ofrece `crearAleatorio(semilla)`, un generador pseudoaleatorio determinista (estilo mulberry32) que devuelve valores en `[0, 1)`. Las pruebas lo usan para obtener siempre la misma colocación con la misma semilla.
 - El índice aleatorio normaliza el valor recibido al intervalo `[0, 1)` antes de multiplicarlo por la longitud de la lista, de modo que un valor fuera de rango o no numérico no rompe el sorteo.
+
+## Mazo de cigüeñas
+
+### Composición y barajado
+
+- Cada partida usa un **mazo de 16 cartas**, una por cada cigüeña posible según la tabla de apariciones (que siempre suma 16). Los tipos y colores están en `Script/dominio/constantes/tiposCiguena.js`:
+
+| Tipo | Cartas | Color de ficha |
+|---|---:|---|
+| Reproductora | 5 | `#b9412f` rojo |
+| Territorial | 4 | `#2f6fa3` azul |
+| Hambrienta | 3 | `#c98a12` ámbar |
+| Cazadora | 2 | `#7d4b9e` violeta |
+| Merodeadora | 2 | `#5f6f7d` pizarra |
+
+- Al crear la partida (antes de las ranas, la vegetación y las cigüeñas de la estación 1) se construye la lista de las 16 cartas y se **baraja una sola vez** con el `aleatorio` inyectable (Fisher–Yates, la misma `barajar` que usan las ranas). El resultado se guarda en `partida.mazoCiguena` como lista de ids de tipo; la primera posición es la carta superior.
+- Cada vez que aparece una cigüeña se **roba la carta superior y no se repone** (sin reemplazo): la cigüeña recibe ese `tipo` y la carta desaparece del mazo. El robo en sí no consume números aleatorios; solo el barajado inicial.
+- Consecuencias del mazo real frente a un sorteo ponderado con reemplazo:
+  - nunca pueden aparecer más cigüeñas de un tipo que cartas hay de ese tipo;
+  - las probabilidades cambian conforme caen cartas (si ya han salido las 2 merodeadoras, no puede volver a salir ninguna);
+  - una partida completa sin saturación reparte exactamente las 16 cartas y deja el mazo vacío;
+  - si el mapa se satura y no caben todas las cigüeñas, las cartas sobrantes permanecen en `partida.mazoCiguena`.
+- El tipo se asigna después de comprobar que la colocación es posible: un fallo por máximo, mazo agotado o falta de casillas no gasta cartas.
+- Un tipo desconocido en el modelo se normaliza a `reproductora` (`TIPO_CIGUENA_POR_DEFECTO`); el dibujo y el panel usan ese mismo color de respaldo.
+
+### Presentación del tipo
+
+- En el mapa, cada cigüeña se dibuja con la imagen PNG de su tipo (`Recurso/imagenes/Ciguenas/<Tipo>.png`), sin número encima (el número sigue en la lista del panel).
+- En el panel, la ficha numerada de cada fila usa el color de su tipo y la línea de datos empieza por el nombre del tipo y su dirección (`Territorial · Mirando E · Sector 2 · Casilla 5 · Estación 1`).
+- La línea **Mazo restante** de la sección de cigüeñas resume cuántas cartas quedan de cada tipo; cuando no queda ninguna muestra «agotado».
+- La preparación muestra la composición completa del mazo antes de empezar.
+- El efecto de cada tipo en el juego (movimiento, combate, etc.) no está definido en esta fase: por ahora el tipo solo identifica la carta robada y su presentación.
+
+### Dirección e imágenes de las cigüeñas
+
+- Al aparecer, cada cigüeña mira **hacia dentro del mapa**, en contra del borde más cercano de su casilla: cerca del borde izquierdo mira al **este** (`e`), del derecho al **oeste** (`o`), del superior al **sur** (`s`) y del inferior al **norte** (`n`). Por ejemplo, una cigüeña del lado izquierdo mira hacia la derecha.
+- En los empates gana el eje horizontal y, dentro de él, la izquierda antes que la derecha; después el vertical, arriba antes que abajo. Así, en la esquina superior izquierda (empatan borde izquierdo y superior) mira al este, y en la inferior derecha mira al oeste.
+- Cuando las cuatro distancias al borde son iguales (centro exacto de un mapa impar o mapa de 1×1) mira al norte.
+- La dirección se guarda en `partida.ciguenas[i].direccion` (`n`, `e`, `s`, `o`), es válida también como estado para el futuro movimiento y **no consume números aleatorios**: se calcula con `calcularDireccionCiguena(mapa, x, y)` a partir de la casilla de spawn.
+- Las imágenes de tipo son triángulos que apuntan al norte y tienen el dibujo de la cigüeña dentro; las cinco miden 500×500 con márgenes transparentes (~9–15 % por lado, contenido visible de 357×485 px).
+- Al iniciar el modo juego, `Script/app/sincronizacionImagenesCiguena.js` carga las cinco imágenes con `cargarImagen` y calcula en un canvas oculto su **recorte automático de márgenes transparentes** (`calcularRecorteTransparente` en `Script/infraestructura/imagenes.js`). El renderizador recibe `{ tipo → { imagen, recorte } }` mediante `establecerImagenesCiguena`.
+- Al dibujar cada cigüeña se toma solo su contenido recortado, se centra en la celda y se **escala sin deformar hasta ocupar la celda en su lado mayor**: 357×485 → 23,6×32 px en celda base de 32 px. Como solo se usa rotación de 90° según la dirección (`n` 0°, `e` 90°, `s` 180°, `o` 270°), la imagen nunca sobresale de la celda.
+- Si una imagen no se puede cargar, se avisa y ese tipo se dibuja con una ficha circular de su color (sin número). Mientras terminan de cargarse las imágenes se usan también esas fichas de respaldo.
+- A zoom bajo (celda en pantalla menor de 13 px) se dibuja solo un punto del color del tipo.
 
 ## Aparición de ranas
 
@@ -213,12 +262,20 @@ Las ranas usan la misma función `aleatorio` inyectable y el mismo `crearAleator
 
 La vegetación usa la misma función `aleatorio` inyectable y el mismo `crearAleatorio(semilla)` que las cigüeñas (ver «Azar y reproducibilidad» en la sección de cigüeñas), por lo que las pruebas obtienen siempre la misma colocación con la misma semilla.
 
+### Dibujo de la vegetación
+
+- Todas las vegetaciones usan una **única imagen**: `Recurso/imagenes/Mapa/vegetacion.png` (2046×1928 original reducida a 512×482, 270 KB, con transparencia en las esquinas). No hay tipos de vegetación ni dirección.
+- Al iniciar el modo juego, `Script/app/sincronizacionImagenesVegetacion.js` carga la imagen con `cargarImagen` y calcula en un canvas oculto su **recorte automático de márgenes transparentes** (`calcularRecorteTransparente` en `Script/infraestructura/imagenes.js`). El renderizador recibe `{ imagen, recorte }` mediante `establecerImagenVegetacion`.
+- Al dibujar cada vegetación se toma solo su contenido recortado, se centra en la celda y se **escala sin deformar hasta llenar la celda en su lado mayor**, sin rotación (mismo encaje que las cigüeñas, pero sin girar). Al ser casi cuadrada y sin márgenes amplios, la imagen cubre prácticamente toda la casilla de tierra.
+- Mientras la imagen no está lista o si falla, se dibuja una **ficha circular verde (`#3f8f4a`) sin número** como respaldo; si la carga falla se muestra un aviso.
+- A zoom bajo (celda en pantalla menor de 13 px) se dibuja solo un punto verde.
+
 ## Presentación en el mapa y en el panel
 
-- Cada cigüeña se dibuja como una ficha circular roja con su número (el orden en la lista, empezando en 1) sobre la casilla de spawn. Si la casilla en pantalla mide menos de 13 px, se dibuja solo un punto para localizarla.
+- Cada cigüeña se dibuja con la imagen de su tipo, orientada según su dirección y ajustada a la celda de spawn, sin número encima. Si la casilla en pantalla mide menos de 13 px, se dibuja solo un punto del color de su tipo para localizarla; si falta la imagen del tipo, se dibuja una ficha circular de su color.
 - Cada rana se dibuja como una ficha circular turquesa (`#16a085`) con el número de su jugador (1–N) sobre la casilla de nenúfar, con el mismo estilo que las cigüeñas. Si la casilla en pantalla mide menos de 13 px, se dibuja solo un punto turquesa. Se pinta por encima de cigüeñas y vegetación.
-- Cada vegetación se dibuja como una ficha circular verde (`#3f8f4a`) sin número sobre la casilla de tierra, igual que las fichas de cigüeña pero sin texto. Si la casilla en pantalla mide menos de 13 px, se dibuja solo un punto verde.
-- La lista del panel muestra todas las cigüeñas colocadas, incluidas las de estaciones anteriores; el contador y el resumen usan el total acumulado sobre 16. Las ranas se listan en orden de aparición con el número y nombre del jugador y su sector; el contador es `K / J` (ranas colocadas sobre jugadores). La sección de vegetación muestra todas las vegetaciones colocadas y su contador.
+- Cada vegetación se dibuja con la imagen única de la vegetación (`Recurso/imagenes/Mapa/vegetacion.png`), recortada de márgenes transparentes, centrada y ajustada a la celda en su lado mayor sin rotación. Si la imagen aún no ha cargado o falla, se usa la ficha circular verde (`#3f8f4a`) sin número como respaldo. Si la casilla en pantalla mide menos de 13 px, se dibuja solo un punto verde.
+- La lista del panel muestra todas las cigüeñas colocadas, incluidas las de estaciones anteriores, con su tipo y la dirección a la que miran (`Mirando N/E/S/O`); el contador y el resumen usan el total acumulado sobre 16 y la línea **Mazo restante** indica las cartas que quedan por tipo. Las ranas se listan en orden de aparición con el número y nombre del jugador y su sector; el contador es `K / J` (ranas colocadas sobre jugadores). La sección de vegetación muestra todas las vegetaciones colocadas y su contador.
 - Al empezar la partida se notifica «Aparecen N ranas: una por jugador, sobre nenúfares.» (o los avisos de saturación si no caben todas), además de la vegetación y las cigüeñas de la estación 1.
 - Las notificaciones aparecen en la capa de notificaciones del modo juego sin bloquear la interacción.
 

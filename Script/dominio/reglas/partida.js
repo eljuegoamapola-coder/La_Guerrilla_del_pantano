@@ -5,8 +5,14 @@
  * - El juego avanza por estaciones y cada estación tiene tres oleadas.
  * - Al empezar cada estación aparecen cigüeñas según el número de jugadores.
  * - A partir de la estación 5 no aparecen más cigüeñas, pero el juego continúa.
+ * - Al crear la partida se baraja un mazo de 16 cartas de cigüeña (una por
+ *   cada cigüeña posible según la tabla de apariciones). Cada cigüeña que
+ *   aparece roba la carta superior del mazo, sin reemplazo, y ese robo le da
+ *   su tipo. El mazo se agota con el máximo de 16 cigüeñas.
  * - Cada cigüeña elige al azar un sector (cuadrante) con casillas de spawn
  *   libres y, dentro de ese sector, una casilla de spawn libre al azar.
+ * - Al aparecer, la cigüeña mira hacia dentro del mapa: en contra del borde
+ *   más cercano de su casilla (si empata, primero el eje horizontal).
  * - Nunca puede haber dos cigüeñas en la misma casilla, aunque hayan aparecido
  *   en estaciones distintas.
  * - Al iniciar la partida aparece una rana por jugador, en un nenúfar de un
@@ -20,6 +26,10 @@
  */
 
 import { crearIndiceCuadrantes } from './cuadrantes.js';
+import {
+  DIRECCION_CIGUENA_POR_DEFECTO,
+  MAZO_CIGUENA,
+} from '../constantes/tiposCiguena.js';
 import {
   crearCiguena,
   crearEstadoPartida,
@@ -346,6 +356,25 @@ function barajar(lista, aleatorio) {
 }
 
 /**
+ * Crea y baraja el mazo inicial de cartas de cigüeña a partir de la
+ * composición de `MAZO_CIGUENA`. Cada carta es el identificador del tipo de
+ * cigüeña. La primera carta de la lista devuelta es la superior del mazo.
+ * @param {()=>number} [aleatorio]
+ * @returns {string[]}
+ */
+export function crearMazoCiguena(aleatorio = Math.random) {
+  const cartas = [];
+
+  for (const entrada of MAZO_CIGUENA) {
+    for (let copia = 0; copia < entrada.cantidad; copia += 1) {
+      cartas.push(entrada.tipo);
+    }
+  }
+
+  return barajar(cartas, aleatorio);
+}
+
+/**
  * Coloca una rana por cada jugador que todavía no tiene, al iniciar la
  * partida: el orden de los jugadores se baraja al azar, cada rana elige un
  * cuadrante al azar con al menos un nenúfar libre y, dentro de él, un nenúfar
@@ -418,7 +447,61 @@ export function aparecerRanas(partida, aleatorio = Math.random) {
 }
 
 /**
- * Coloca una cigüeña nueva según las reglas de aparición.
+ * Calcula la dirección que mira una cigüeña al aparecer en una casilla:
+ * mira hacia dentro del mapa, en contra del borde más cercano.
+ * - Cerca del borde izquierdo mira al este; del derecho, al oeste; del
+ *   superior, al sur; del inferior, al norte.
+ * - En los empates gana el eje horizontal (izquierda antes que derecha) y
+ *   después el vertical (arriba antes que abajo).
+ * - En el centro exacto del mapa (las cuatro distancias iguales) mira al norte.
+ * No consume números aleatorios.
+ * @param {import('../modelo/mapa.js').DocumentoMapa} mapa
+ * @param {number} x
+ * @param {number} y
+ * @returns {'n'|'e'|'s'|'o'}
+ */
+export function calcularDireccionCiguena(mapa, x, y) {
+  const ancho = Number(mapa?.ancho);
+  const alto = Number(mapa?.alto);
+
+  if (!Number.isInteger(ancho) || !Number.isInteger(alto) || ancho <= 0 || alto <= 0) {
+    return DIRECCION_CIGUENA_POR_DEFECTO;
+  }
+
+  const columna = Math.min(Math.max(Math.trunc(Number(x) || 0), 0), ancho - 1);
+  const fila = Math.min(Math.max(Math.trunc(Number(y) || 0), 0), alto - 1);
+  const izquierda = columna;
+  const derecha = ancho - 1 - columna;
+  const arriba = fila;
+  const abajo = alto - 1 - fila;
+
+  if (izquierda === derecha && izquierda === arriba && arriba === abajo) {
+    return DIRECCION_CIGUENA_POR_DEFECTO;
+  }
+
+  const minima = Math.min(izquierda, derecha, arriba, abajo);
+
+  // Orden de desempate: izquierda, derecha, arriba, abajo (eje horizontal primero).
+  if (izquierda === minima) {
+    return 'e';
+  }
+
+  if (derecha === minima) {
+    return 'o';
+  }
+
+  if (arriba === minima) {
+    return 's';
+  }
+
+  return 'n';
+}
+
+/**
+ * Coloca una cigüeña nueva según las reglas de aparición y le asigna el tipo
+ * de la carta superior del mazo, que se descuenta de las cartas restantes.
+ * La dirección se calcula a partir de la casilla, sin consumir azar.
+ * Si la colocación falla, no se roba ninguna carta.
  * @param {import('../modelo/partida.js').Partida} partida
  * @param {()=>number} [aleatorio]
  * @returns {{ok:true, partida:import('../modelo/partida.js').Partida, ciguena:import('../modelo/partida.js').Ciguena}|{ok:false, error:string, partida:import('../modelo/partida.js').Partida}}
@@ -428,6 +511,16 @@ export function aparecerCiguena(partida, aleatorio = Math.random) {
     return {
       ok: false,
       error: `Se ha alcanzado el máximo de ${MAXIMO_CIGUENAS} cigüeñas.`,
+      partida,
+    };
+  }
+
+  const mazo = Array.isArray(partida.mazoCiguena) ? partida.mazoCiguena : [];
+
+  if (mazo.length === 0) {
+    return {
+      ok: false,
+      error: 'El mazo de cigüeñas está agotado.',
       partida,
     };
   }
@@ -445,6 +538,7 @@ export function aparecerCiguena(partida, aleatorio = Math.random) {
   const sectorElegido = sectores[indiceAleatorio(aleatorio, sectores.length)];
   const casillaElegida =
     sectorElegido.casillas[indiceAleatorio(aleatorio, sectorElegido.casillas.length)];
+  const [tipo, ...mazoRestante] = mazo;
 
   const ciguena = crearCiguena({
     x: casillaElegida.x,
@@ -452,11 +546,17 @@ export function aparecerCiguena(partida, aleatorio = Math.random) {
     sector: sectorElegido.sector,
     numeroCasilla: casillaElegida.numeroCasilla,
     estacion: partida.estacion,
+    tipo,
+    direccion: calcularDireccionCiguena(partida.mapa, casillaElegida.x, casillaElegida.y),
   });
 
   return {
     ok: true,
-    partida: { ...partida, ciguenas: [...partida.ciguenas, ciguena] },
+    partida: {
+      ...partida,
+      ciguenas: [...partida.ciguenas, ciguena],
+      mazoCiguena: mazoRestante,
+    },
     ciguena,
   };
 }
@@ -523,9 +623,10 @@ export function validarNombresJugadores(nombres, jugadores) {
 }
 
 /**
- * Crea una partida nueva: coloca una rana por jugador sobre nenúfares, la
- * vegetación inicial (3 fichas por sector impar y 4 por sector par sobre
- * casillas de tierra sin spawn) y sortea las cigüeñas de la estación 1.
+ * Crea una partida nueva: baraja el mazo de cigüeñas, coloca una rana por
+ * jugador sobre nenúfares, la vegetación inicial (3 fichas por sector impar y
+ * 4 por sector par sobre casillas de tierra sin spawn) y sortea las cigüeñas
+ * de la estación 1 robando sus cartas del mazo.
  * @param {import('../modelo/mapa.js').DocumentoMapa} mapa
  * @param {number} jugadores
  * @param {string[]} nombres Nombres de los jugadores, uno por jugador y no vacío.
@@ -548,6 +649,7 @@ export function crearPartida(mapa, jugadores, nombres, aleatorio = Math.random) 
     mapa,
     jugadores: Number(jugadores),
     nombresJugadores,
+    mazoCiguena: crearMazoCiguena(aleatorio),
   });
   const { partida: conRanas, avisos: avisosRanas } = aparecerRanas(base, aleatorio);
   const { partida: conVegetacion, avisos: avisosVegetacion } = aparecerVegetaciones(

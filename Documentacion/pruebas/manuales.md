@@ -28,6 +28,7 @@ Abrir `http://localhost:8000/` en un navegador de escritorio. Usar una ventana d
 - [ ] **Cargar ejemplo** pasa a **Preparar partida** con el resumen del mapa: 4 / 4 sectores con spawn, 8 casillas de spawn, 16 como máximo de cigüeñas, 14 como vegetación al inicio y 8 nenúfares.
 - [ ] El resumen avisa de que la plantilla de ejemplo permite colocar como máximo 8 cigüeñas.
 - [ ] La preparación explica la regla de las ranas (una por jugador, en un nenúfar de un cuadrante al azar sin repetir nenúfar) y que la vegetación aparece solo al empezar la partida: 3 fichas por sector impar y 4 por sector par sobre tierra sin spawn.
+- [ ] La preparación muestra **Mazo de cigüeñas · 16 cartas** con cinco tipos y sus cantidades: Reproductora × 5, Territorial × 4, Hambrienta × 3, Cazadora × 2 y Merodeadora × 2, cada uno con su punto de color, y la ayuda del robo sin reemplazo.
 - [ ] **Importar JSON** carga una plantilla exportada; un archivo inválido muestra un error claro.
 - [ ] El selector de jugadores ofrece de 2 a 8 y actualiza la tabla:
   - 2–5 jugadores: `4, 5, 3, 4` (total 16).
@@ -48,8 +49,14 @@ Abrir `http://localhost:8000/` en un navegador de escritorio. Usar una ventana d
 ### Modo juego: estaciones, oleadas y cigüeñas
 
 - [ ] Con 4 jugadores y la plantilla de ejemplo aparecen 4 cigüeñas al empezar la estación 1.
-- [ ] Cada cigüeña se dibuja como una ficha numerada sobre una casilla de spawn; ninguna casilla tiene dos cigüeñas.
-- [ ] La lista lateral muestra cada cigüeña con su número, sector, casilla y estación de aparición.
+- [ ] Cada cigüeña se dibuja con la imagen PNG de su tipo (Reproductora, Territorial, Hambrienta, Cazadora, Merodeadora) sobre una casilla de spawn, sin número encima y ajustada a la celda: el triángulo visible llena la celda en su lado mayor sin deformarse ni sobresalir; ninguna casilla tiene dos cigüeñas.
+- [ ] El triángulo de cada cigüeña apunta hacia dentro del mapa según su casilla: lado izquierdo → derecha, lado derecho → izquierda, arriba → abajo, abajo → arriba; esquinas con prioridad horizontal (izquierda → derecha, derecha → izquierda); centro exacto → arriba.
+- [ ] Con el zoom muy reducido (celda en pantalla menor de 13 px) cada cigüeña se ve como un punto del color de su tipo.
+- [ ] La lista lateral muestra cada cigüeña con su número (ficha del color de su tipo), tipo, dirección (`Mirando N/E/S/O`), sector, casilla y estación de aparición.
+- [ ] La sección **Cigüeñas en el mapa** muestra la línea **Mazo restante** con las cartas que quedan por tipo: al empezar con 4 jugadores son 12 cartas; tras la estación 2, 7; tras la 3, 4; tras la 4, «agotado».
+- [ ] Los tipos de las cigüeñas siguen la composición del mazo: con 16 cigüeñas aparecidas hay exactamente 5 Reproductoras, 4 Territoriales, 3 Hambrientas, 2 Cazadoras y 2 Merodeadoras, y ningún tipo supera sus cartas.
+- [ ] Si el mapa se satura (por ejemplo, el ejemplo con 8 casillas de spawn), el mazo restante conserva las cartas que no se han robado.
+- [ ] Al empezar dos partidas distintas, el orden de los tipos robados cambia.
 - [ ] **Finalizar oleada** está siempre habilitado y avanza `1 / 3` → `2 / 3` → `3 / 3` sin cambiar las cigüeñas.
 - [ ] Al finalizar la oleada 3 empieza la **estación 2**, oleada `1 / 3`, y se sortean las cigüeñas de la nueva estación.
 - [ ] En la plantilla de ejemplo, la estación 2 avisa de que solo han aparecido 4 de 5 cigüeñas porque no quedan casillas de spawn libres.
@@ -74,7 +81,8 @@ Abrir `http://localhost:8000/` en un navegador de escritorio. Usar una ventana d
 - [ ] Al pulsar **Empezar partida** se notifica cuántas vegetaciones aparecen: 3 por sector impar y 4 por sector par (14 con 4 cuadrantes).
 - [ ] El resumen del panel muestra `Vegetación: 14` y la sección **Vegetación en el mapa** lista las 14 fichas con su sector.
 - [ ] Por sector aparecen exactamente 3 en los impares (1 y 3) y 4 en los pares (2 y 4); ninguna casilla se repite.
-- [ ] Todas las vegetaciones caen sobre casillas de tierra sin marcador de spawn y se dibujan como fichas circulares verdes sin número.
+- [ ] Todas las vegetaciones caen sobre casillas de tierra sin marcador de spawn y se dibujan con la imagen `Recurso/imagenes/Mapa/vegetacion.png`, ajustada a la celda sin deformarse ni girar, sin número encima; mientras carga o si faltara la imagen se ven fichas circulares verdes sin número.
+- [ ] Con el zoom muy reducido (celda en pantalla menor de 13 px) cada vegetación se ve como un punto verde.
 - [ ] Al avanzar oleadas y empezar estaciones nuevas la vegetación no cambia (sigue en 14) y no se vuelve a notificar.
 - [ ] Un mapa con pocas casillas de tierra sin spawn en un sector coloca las que caben y muestra un aviso por sector; si no cabe ninguna, avisa de que no aparecerá vegetación en él.
 - [ ] Un mapa sin cuadrantes avisa de que no aparecerá vegetación.
@@ -212,7 +220,7 @@ node Script/pruebas/partida.pruebas.mjs
 node Script/pruebas/preferenciasVista.pruebas.mjs
 ```
 
-Las primeras comprueban pintado inmutable, relleno, cuadrantes, solapes, cobertura, spawns, serialización, la plantilla de ejemplo y el historial. Las de `partida.pruebas.mjs` comprueban la tabla de apariciones por número de jugadores, la normalización y validación de los nombres de jugadores (recorte, límite de 24 caracteres, relleno defensivo, obligatoriedad, copia en la partida y conservación al finalizar oleadas), la progresión de estaciones y oleadas, el sorteo determinista con aleatorio inyectado, la ausencia de casillas repetidas, la saturación de spawns, el tope de 16 cigüeñas, que desde la estación 5 no aparecen más cigüeñas, las ranas de los jugadores (una por jugador, siempre sobre nenúfar dentro de cuadrante y sin repetir, orden de jugadores en permutación aleatoria, determinismo con semilla, saturación con aviso, idempotencia, conservación al avanzar oleadas, inclusión de nenúfares con spawn e ignorado de nenúfares fuera de cuadrante) y la vegetación inicial: 3 por sector impar y 4 por sector par, solo sobre tierra sin spawn, saturación por sector con avisos, que no cambia al avanzar las oleadas y que una segunda llamada no supera la cuota. Las de `preferenciasVista.pruebas.mjs` comprueban la normalización de colores hexadecimales, la intensidad del fondo, los ids de terreno permitidos y el descarte de valores no válidos.
+Las primeras comprueban pintado inmutable, relleno, cuadrantes, solapes, cobertura, spawns, serialización, la plantilla de ejemplo y el historial. Las de `partida.pruebas.mjs` comprueban el catálogo de tipos y direcciones de cigüeña (incluidas las rutas de imagen) y la composición del mazo, el barajado determinista con semilla, el robo sin reemplazo (tipo de cada cigüeña, cartas restantes, agotamiento del mazo, saturación sin gastar cartas y error con mazo vacío), la dirección de aparición según el borde más cercano con prioridad horizontal en empates y norte en el centro exacto, la tabla de apariciones por número de jugadores, la normalización y validación de los nombres de jugadores (recorte, límite de 24 caracteres, relleno defensivo, obligatoriedad, copia en la partida y conservación al finalizar oleadas), la progresión de estaciones y oleadas, el sorteo determinista con aleatorio inyectado, la ausencia de casillas repetidas, la saturación de spawns, el tope de 16 cigüeñas, que desde la estación 5 no aparecen más cigüeñas, las ranas de los jugadores (una por jugador, siempre sobre nenúfar dentro de cuadrante y sin repetir, orden de jugadores en permutación aleatoria, determinismo con semilla, saturación con aviso, idempotencia, conservación al avanzar oleadas, inclusión de nenúfares con spawn e ignorado de nenúfares fuera de cuadrante) y la vegetación inicial: 3 por sector impar y 4 por sector par, solo sobre tierra sin spawn, saturación por sector con avisos, que no cambia al avanzar las oleadas y que una segunda llamada no supera la cuota. Las de `preferenciasVista.pruebas.mjs` comprueban la normalización de colores hexadecimales, la intensidad del fondo, los ids de terreno permitidos y el descarte de valores no válidos.
 
 ## Comprobaciones técnicas realizadas durante el desarrollo
 
@@ -239,7 +247,7 @@ En el modo juego se verificó en el navegador:
 - Inicio de partida con la estación 1 y 4 cigüeñas colocadas en casillas de spawn distintas.
 - La preparación muestra los nenúfares disponibles (8 en el ejemplo) y, al empezar la partida, aparece una rana por jugador sobre nenúfares distintos (4 con 4 jugadores, ninguna en el cuadrante sin nenúfares), con ficha turquesa numerada, notificación, contador `K / J` y lista en el panel; las ranas no cambian al avanzar oleadas.
 - La preparación muestra la vegetación prevista (14 en el ejemplo) y, al empezar la partida, se colocan 3 vegetaciones por sector impar y 4 por sector par solo sobre tierra sin spawn (14 en total), con su notificación, contador y lista en el panel.
-- Al avanzar oleadas la vegetación permanece en 14 y las fichas verdes se dibujan como círculos `#3f8f4a` con punto a zoom bajo.
+- Al avanzar oleadas la vegetación permanece en 14 y se dibuja con la imagen de vegetación ajustada a la celda, con punto verde a zoom bajo (y ficha circular `#3f8f4a` solo como respaldo si la imagen no carga).
 - Avance de oleadas y comienzo de la estación 2 con aviso por saturación en la plantilla de ejemplo.
 - Confirmación al abandonar la partida y vista de solo lectura (sin cambios en el editor).
 - Zoom con botones y encaje del mapa.

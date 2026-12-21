@@ -202,7 +202,7 @@ Se muestra el nombre y tamaño del mapa, los sectores con casillas de spawn, el 
 
 1. Elige el **número de jugadores** (de 2 a 8).
 2. Escribe el **nombre de cada jugador** en los campos «Jugador 1», «Jugador 2»… (obligatorio, de 1 a 24 caracteres). Si falta alguno, al pulsar **Empezar partida** se muestra un aviso y el foco pasa al primer campo vacío sin iniciar la partida. Los nombres repetidos están permitidos.
-3. Revisa la tabla de cigüeñas que aparecerán en las estaciones 1 a 4.
+3. Revisa la tabla de cigüeñas que aparecerán en las estaciones 1 a 4 y el resumen **Mazo de cigüeñas · 16 cartas** (Reproductora × 5, Territorial × 4, Hambrienta × 3, Cazadora × 2, Merodeadora × 2).
 4. Pulsa **Empezar partida**.
 
 Si cambias el número de jugadores, los nombres ya escritos se conservan por posición (pasar de 4 a 2 y volver a 4 recupera los cuatro). También se conservan al usar **Volver a elegir mapa** y cargar otro mapa mientras la página siga abierta. Los nombres se muestran en la sección **Jugadores** del panel durante la partida y se pierden al recargarla, igual que el resto de la partida.
@@ -220,6 +220,8 @@ Tabla de apariciones por estación:
 
 El máximo de cigüeñas en el mapa es 16. A partir de la estación 5 no aparecen más cigüeñas, pero las estaciones y oleadas siguen avanzando.
 
+Al empezar la partida se baraja un **mazo de 16 cartas de cigüeña** con la composición del resumen anterior. Cada cigüeña que aparece roba la carta superior y no se repone: su tipo es el de esa carta, y las probabilidades de cada tipo cambian conforme salen cartas. Una partida completa reparte las 16 cartas y agota el mazo; si el mapa se queda sin casillas de spawn, las cartas sobrantes se quedan sin robar.
+
 Al empezar la partida aparece una **rana por jugador**. Cada rana elige un cuadrante al azar entre los que tienen algún nenúfar libre y ocupa un nenúfar libre de ese cuadrante, sin repetir nenúfar; el orden de aparición de los jugadores también es aleatorio. En la plantilla de ejemplo hay 8 nenúfares dentro de cuadrantes (4, 1, 0 y 3), así que caben todas las ranas de 2 a 8 jugadores. Si un mapa tiene menos nenúfares que jugadores, aparecen las que caben y se muestra un aviso. Las ranas permanecen en el mapa durante toda la partida.
 
 Al empezar la partida también se coloca la **vegetación inicial**: 3 fichas en cada sector impar y 4 en cada sector par, sobre casillas de tierra sin marcador de spawn. Con 4 cuadrantes son 14 vegetaciones. La vegetación no vuelve a aparecer al avanzar las oleadas y todavía no tiene efecto en el movimiento.
@@ -228,8 +230,8 @@ Al empezar la partida también se coloca la **vegetación inicial**: 3 fichas en
 
 - Cada estación tiene **3 oleadas**.
 - Al empezar la partida y al empezar cada estación nueva aparecen cigüeñas.
-- El panel derecho muestra la sección **Jugadores** con su contador y la lista numerada de nombres, la **estación**, la **oleada** (por ejemplo `2 / 3`), el resumen `Cigüeñas en el mapa: N / 16 · Ranas: K / J · Vegetación: M`, la sección **Ranas en el mapa** con su contador `K / J` y la lista en orden de aparición (número y nombre del jugador y `Sector N`), la sección **Cigüeñas en el mapa** con el total y la lista de cigüeñas con su número, sector, casilla de spawn y estación en que apareció, además de la sección **Vegetación en el mapa** con su contador y la lista de vegetaciones con su sector.
-- Las cigüeñas se dibujan como fichas circulares rojas numeradas; las ranas, como fichas circulares turquesa con el número de su jugador; la vegetación, como fichas circulares verdes sin número.
+- El panel derecho muestra la sección **Jugadores** con su contador y la lista numerada de nombres, la **estación**, la **oleada** (por ejemplo `2 / 3`), el resumen `Cigüeñas en el mapa: N / 16 · Ranas: K / J · Vegetación: M`, la sección **Ranas en el mapa** con su contador `K / J` y la lista en orden de aparición (número y nombre del jugador y `Sector N`), la sección **Cigüeñas en el mapa** con el total, la línea **Mazo restante** (cartas que quedan por tipo o «agotado») y la lista de cigüeñas con su número, tipo, dirección (`Mirando N/E/S/O`), sector, casilla de spawn y estación en que apareció, además de la sección **Vegetación en el mapa** con su contador y la lista de vegetaciones con su sector.
+- Las cigüeñas se dibujan con la imagen de su tipo (triángulo con el color y el dibujo de cada tipo: Reproductora, Territorial, Hambrienta, Cazadora y Merodeadora), sin número encima y ajustada a la celda. El triángulo apunta hacia dentro del mapa: las del lado izquierdo miran a la derecha, las del derecho a la izquierda, las de arriba hacia abajo y las de abajo hacia arriba; en empates y esquinas mira el borde más cercano con prioridad horizontal, y en el centro exacto al norte. Las ranas se dibujan como fichas circulares turquesa con el número de su jugador; la vegetación, con su imagen `Recurso/imagenes/Mapa/vegetacion.png` ajustada a la celda sin número (y una ficha verde de respaldo mientras carga).
 - El botón **Finalizar oleada** está siempre disponible en esta fase. Al pulsarlo se pasa a la siguiente oleada; al terminar la oleada 3 empieza la estación siguiente y se sortean sus cigüeñas.
 - El movimiento de cigüeñas o de jugadores al finalizar la oleada llegará en fases posteriores.
 
@@ -239,7 +241,9 @@ Los sectores son los cuadrantes del mapa. Cada cigüeña nueva se coloca de form
 
 1. Se elige al azar un **sector** entre los que tienen casillas de spawn libres.
 2. Dentro de ese sector se elige al azar una **casilla de spawn libre**.
-3. Pueden aparecer varias cigüeñas en el mismo sector, pero nunca dos en la misma casilla, aunque hayan aparecido en estaciones distintas.
+3. Se roba la **carta superior del mazo**: su tipo se asigna a la cigüeña y la carta sale del mazo.
+4. La cigüeña mira hacia dentro del mapa según su casilla (borde más cercano; en empates, prioridad horizontal; en el centro exacto, norte). El triángulo de su imagen apunta en esa dirección y se encaja en la celda sin deformarse.
+5. Pueden aparecer varias cigüeñas en el mismo sector, pero nunca dos en la misma casilla, aunque hayan aparecido en estaciones distintas.
 
 Las casillas de spawn fuera de cualquier cuadrante no se usan. Si no hay casillas libres suficientes para todas las cigüeñas de la estación, aparecen las que caben y se muestra un aviso.
 

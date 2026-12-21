@@ -175,6 +175,37 @@ El modo juego no modifica la plantilla: usa el documento de mapa como referencia
 - `normalizarColorHex(valor)` admite `#rgb` y `#rrggbb` y devuelve `#rrggbb` en minúsculas o `null`.
 - Estas preferencias solo se aplican al dibujado de `juego.html`: no modifican el mapa, el catálogo ni el editor.
 
+### Tipos de cigüeña y mazo de cartas
+
+`Script/dominio/constantes/tiposCiguena.js` centraliza el catálogo de tipos y la composición del mazo, igual que `terrenos.js` centraliza los terrenos:
+
+| Tipo (`id`) | Nombre | Cartas en el mazo | Color | Imagen |
+|---|---|---:|---|---|
+| `reproductora` | Reproductora | 5 | `#b9412f` | `Recurso/imagenes/Ciguenas/Reproductora.png` |
+| `territorial` | Territorial | 4 | `#2f6fa3` | `Recurso/imagenes/Ciguenas/Territorial.png` |
+| `hambrienta` | Hambrienta | 3 | `#c98a12` | `Recurso/imagenes/Ciguenas/Hambrienta.png` |
+| `cazadora` | Cazadora | 2 | `#7d4b9e` | `Recurso/imagenes/Ciguenas/Cazadora.png` |
+| `merodeadora` | Merodeadora | 2 | `#5f6f7d` | `Recurso/imagenes/Ciguenas/Merodeadora.png` |
+
+- `TIPOS_CIGUENA` contiene `{ id, nombre, color, imagen, descripcion }` por tipo; `IDS_TIPO_CIGUENA` es la lista de ids.
+- `TIPO_CIGUENA_POR_DEFECTO` es `'reproductora'`.
+- `MAZO_CIGUENA` contiene `{ tipo, cantidad }` por tipo y `TAMANO_MAZO_CIGUENA` suma las cantidades (16, igual que `MAXIMO_CIGUENAS`).
+- `obtenerTipoCiguena(id)` devuelve la definición del tipo o `undefined`; `esTipoCiguenaValido(id)` comprueba si existe en el catálogo.
+- Los colores de tipo no son personalizables desde los ajustes de vista en esta fase.
+
+Direcciones de cigüeña (`DIRECCIONES_CIGUENA`, en el mismo archivo):
+
+| `id` | Etiqueta | Nombre | `angulo` (grados, 0 = norte) |
+|---|---|---|---:|
+| `n` | N | Norte | 0 |
+| `e` | E | Este | 90 |
+| `s` | S | Sur | 180 |
+| `o` | O | Oeste | 270 |
+
+- `IDS_DIRECCION_CIGUENA` es `['n', 'e', 's', 'o']`; `DIRECCION_CIGUENA_POR_DEFECTO` es `'n'`.
+- `obtenerDireccionCiguena(id)` y `esDireccionCiguenaValida(id)` consultan el catálogo.
+- Las imágenes de tipo apuntan originalmente al norte; el ángulo indica cuánto se rotan en el mapa.
+
 ### Partida, cigüeñas, ranas y vegetación
 
 `Script/dominio/modelo/partida.js` define:
@@ -188,6 +219,7 @@ El modo juego no modifica la plantilla: usa el documento de mapa como referencia
   estacion,         // entero, empieza en 1
   oleada,           // entero de 1 a 3
   ciguenas,         // Ciguena[]
+  mazoCiguena,      // string[]: tipos de las cartas que quedan por robar (la primera es la superior)
   ranas,            // Rana[] (una por jugador, colocadas al iniciar la partida)
   vegetaciones,     // Vegetacion[] (colocadas al iniciar la partida)
 }
@@ -200,6 +232,8 @@ El modo juego no modifica la plantilla: usa el documento de mapa como referencia
   sector,        // número de cuadrante (posición en mapa.cuadrantes, empezando en 1)
   numeroCasilla, // número de casilla de spawn dentro del sector, o null
   estacion,      // estación en la que apareció
+  tipo,          // id de tipo de cigüeña (ver tiposCiguena.js)
+  direccion,     // dirección a la que mira: 'n' | 'e' | 's' | 'o'
 }
 
 // Rana
@@ -220,17 +254,19 @@ El modo juego no modifica la plantilla: usa el documento de mapa como referencia
 }
 ```
 
-- `crearCiguena(datos)` normaliza una cigüeña: genera un `id` con `crearId('ciguena')` si no se proporciona, convierte `x`, `y` y `sector` a número, deja `numeroCasilla` en `null` si no es entero y asigna `estacion: 1` por defecto.
+- `crearCiguena(datos)` normaliza una cigüeña: genera un `id` con `crearId('ciguena')` si no se proporciona, convierte `x`, `y` y `sector` a número, deja `numeroCasilla` en `null` si no es entero, asigna `estacion: 1` por defecto, guarda `tipo` si existe en el catálogo o `TIPO_CIGUENA_POR_DEFECTO` en caso contrario, y guarda `direccion` si existe en el catálogo de direcciones o `DIRECCION_CIGUENA_POR_DEFECTO` (`'n'`) en caso contrario.
+- `calcularDireccionCiguena(mapa, x, y)` (en `Script/dominio/reglas/partida.js`) calcula la dirección de aparición: mira hacia dentro del mapa, en contra del borde más cercano de la casilla (`izquierda → 'e'`, `derecha → 'o'`, `arriba → 's'`, `abajo → 'n'`). En los empates gana el eje horizontal y, dentro de él, la izquierda antes que la derecha; después el vertical, arriba antes que abajo. En el centro exacto (cuatro distancias iguales) y en un mapa de 1×1 devuelve `'n'`. No consume números aleatorios.
 - `crearRana(datos)` normaliza una rana: genera un `id` con `crearId('rana')` si no se proporciona y convierte `jugador`, `x`, `y` y `sector` a número.
 - `crearVegetacion(datos)` normaliza una vegetación: genera un `id` con `crearId('vegetacion')` si no se proporciona y convierte `x`, `y` y `sector` a número.
-- `crearEstadoPartida(datos)` crea una `Partida` con `estacion: 1`, `oleada: 1`, `nombresJugadores` normalizados a partir de `datos.nombresJugadores` y copias superficiales de `ciguenas`, `ranas` y `vegetaciones` si no se indican otros valores.
+- `crearEstadoPartida(datos)` crea una `Partida` con `estacion: 1`, `oleada: 1`, `nombresJugadores` normalizados a partir de `datos.nombresJugadores` y copias superficiales de `ciguenas`, `mazoCiguena`, `ranas` y `vegetaciones` si no se indican otros valores.
+- `mazoCiguena` guarda solo los ids de tipo de las cartas que quedan; la carta robada desaparece de la lista. `crearPartida` lo inicializa con `crearMazoCiguena(aleatorio)` (ver [modo-juego.md](../mecanicas/modo-juego.md#mazo-de-cigüeñas)).
 - `LONGITUD_MAXIMA_NOMBRE_JUGADOR` vale `24`. `normalizarNombresJugadores(nombres, jugadores)` recorta espacios, limita cada nombre a 24 caracteres, toma exactamente `jugadores` entradas y rellena con `Jugador N` las ausentes o vacías; es una normalización defensiva del modelo.
 - La validación estricta de los nombres está en `Script/dominio/reglas/partida.js`: `validarNombresJugadores(nombres, jugadores)` exige una lista con un nombre no vacío por jugador (se permiten repetidos) y lanza un error descriptivo si falta alguno. `crearPartida(mapa, jugadores, nombres, aleatorio)` la aplica antes de crear la partida y guarda la lista normalizada en `partida.nombresJugadores`.
 - El estado de una partida es inmutable a efectos de las reglas: `crearPartida`, `aparecerCiguena`, `aparecerRanas`, `aparecerVegetaciones` y `finalizarOleada` devuelven objetos nuevos y no modifican la partida recibida.
 - Las posiciones de las cigüeñas son casillas de `mapa.casillasSpawn` situadas dentro de un cuadrante. El número de `sector` coincide con la posición del cuadrante en `mapa.cuadrantes` más uno. La ocupación se comprueba por coordenadas `x,y`, por lo que una casilla nunca puede repetirse aunque las cigüeñas procedan de estaciones distintas.
 - Las posiciones de las ranas son casillas de `mapa.terrenos` iguales a `nenufar` dentro de un cuadrante (aunque tengan marcador de spawn). Su `sector` también es la posición del cuadrante más uno. Nunca se repite casilla entre ranas, hay como máximo una rana por jugador y solo se crean al iniciar la partida.
 - Las posiciones de las vegetaciones son casillas de `mapa.terrenos` iguales a `tierra` dentro de un cuadrante, sin marcador de spawn (`mapa.casillasSpawn[indice] !== true`). Su `sector` también es la posición del cuadrante más uno. Nunca se repite casilla y solo se crean al iniciar la partida.
-- La tabla de apariciones y la progresión de estaciones y oleadas se describen en [modo-juego.md](../mecanicas/modo-juego.md); la colocación de ranas y de vegetación inicial, en las secciones «Aparición de ranas» y «Aparición de vegetación» del mismo documento.
+- La tabla de apariciones y la progresión de estaciones y oleadas se describen en [modo-juego.md](../mecanicas/modo-juego.md); el mazo de cigüeñas y la dirección e imagen de cada tipo, la colocación de ranas y de vegetación inicial, en las secciones «Mazo de cigüeñas», «Aparición de ranas» y «Aparición de vegetación» del mismo documento.
 
 ### Partida sin persistencia y preferencias guardadas
 

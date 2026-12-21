@@ -11,8 +11,24 @@ import assert from 'node:assert/strict';
 import { crearDocumentoMapa } from '../dominio/modelo/mapa.js';
 import {
   LONGITUD_MAXIMA_NOMBRE_JUGADOR,
+  crearCiguena,
+  crearEstadoPartida,
   normalizarNombresJugadores,
 } from '../dominio/modelo/partida.js';
+import {
+  DIRECCIONES_CIGUENA,
+  DIRECCION_CIGUENA_POR_DEFECTO,
+  IDS_DIRECCION_CIGUENA,
+  IDS_TIPO_CIGUENA,
+  MAZO_CIGUENA,
+  TAMANO_MAZO_CIGUENA,
+  TIPO_CIGUENA_POR_DEFECTO,
+  TIPOS_CIGUENA,
+  esDireccionCiguenaValida,
+  esTipoCiguenaValido,
+  obtenerDireccionCiguena,
+  obtenerTipoCiguena,
+} from '../dominio/constantes/tiposCiguena.js';
 import { agregarCuadrante } from '../dominio/reglas/cuadrantes.js';
 import { celdasDeRectanguloEnMapa, pintarCeldas } from '../dominio/reglas/pintado.js';
 import { marcarCasillasSpawn } from '../dominio/reglas/spawns.js';
@@ -28,6 +44,8 @@ import {
   aparecerCiguena,
   aparecerRanas,
   aparecerVegetaciones,
+  calcularDireccionCiguena,
+  crearMazoCiguena,
   crearPartida,
   esNumeroJugadoresValido,
   finalizarOleada,
@@ -108,6 +126,113 @@ const mapaCompleto = crearMapaPrueba({
   cuadrantes: cuatroSectores,
   celdasSpawn: dieciseisCeldas,
 });
+
+// Catálogo de tipos de cigüeña y composición del mazo
+const composicionEsperada = {
+  reproductora: 5,
+  territorial: 4,
+  hambrienta: 3,
+  cazadora: 2,
+  merodeadora: 2,
+};
+
+assert.deepEqual(IDS_TIPO_CIGUENA, [
+  'reproductora',
+  'territorial',
+  'hambrienta',
+  'cazadora',
+  'merodeadora',
+]);
+assert.equal(new Set(IDS_TIPO_CIGUENA).size, TIPOS_CIGUENA.length);
+assert.equal(esTipoCiguenaValido('reproductora'), true);
+assert.equal(esTipoCiguenaValido('inventado'), false);
+assert.equal(obtenerTipoCiguena('cazadora').nombre, 'Cazadora');
+assert.match(obtenerTipoCiguena('cazadora').color, /^#[0-9a-f]{6}$/);
+assert.equal(TAMANO_MAZO_CIGUENA, 16);
+assert.equal(TAMANO_MAZO_CIGUENA, MAXIMO_CIGUENAS);
+assert.deepEqual(
+  Object.fromEntries(MAZO_CIGUENA.map((entrada) => [entrada.tipo, entrada.cantidad])),
+  composicionEsperada,
+);
+
+/**
+ * Cuenta cuántas cartas hay de cada tipo.
+ * @param {string[]} cartas
+ * @returns {Record<string, number>}
+ */
+function contarCartas(cartas) {
+  const conteo = {};
+
+  for (const carta of cartas) {
+    conteo[carta] = (conteo[carta] ?? 0) + 1;
+  }
+
+  return conteo;
+}
+
+// El mazo tiene la composición exacta, es determinista con semilla y varía de orden
+const mazoBarajado = crearMazoCiguena(crearAleatorio(5));
+assert.equal(mazoBarajado.length, 16);
+assert.deepEqual(contarCartas(mazoBarajado), composicionEsperada);
+assert.deepEqual(crearMazoCiguena(crearAleatorio(5)), mazoBarajado);
+
+const ordenesMazo = new Set();
+for (let semilla = 1; semilla <= 10; semilla += 1) {
+  ordenesMazo.add(crearMazoCiguena(crearAleatorio(semilla)).join(','));
+}
+assert.ok(ordenesMazo.size > 1, 'El orden del mazo varía con la semilla');
+
+// Normalización del tipo de cigüeña en el modelo
+assert.equal(crearCiguena({ x: 0, y: 0, sector: 1, tipo: 'cazadora' }).tipo, 'cazadora');
+assert.equal(crearCiguena({ x: 0, y: 0, sector: 1, tipo: 'inventado' }).tipo, TIPO_CIGUENA_POR_DEFECTO);
+assert.equal(crearCiguena({ x: 0, y: 0, sector: 1 }).tipo, TIPO_CIGUENA_POR_DEFECTO);
+
+// Catálogo de direcciones y normalización en el modelo
+assert.deepEqual(IDS_DIRECCION_CIGUENA, ['n', 'e', 's', 'o']);
+assert.deepEqual(
+  DIRECCIONES_CIGUENA.map((direccion) => direccion.angulo),
+  [0, 90, 180, 270],
+);
+assert.equal(DIRECCION_CIGUENA_POR_DEFECTO, 'n');
+assert.equal(esDireccionCiguenaValida('e'), true);
+assert.equal(esDireccionCiguenaValida('ne'), false);
+assert.equal(obtenerDireccionCiguena('s').nombre, 'Sur');
+assert.equal(obtenerDireccionCiguena('inventada'), undefined);
+assert.ok(TIPOS_CIGUENA.every((tipo) => typeof tipo.imagen === 'string' && tipo.imagen.endsWith(`${tipo.nombre}.png`)));
+assert.equal(crearCiguena({ x: 0, y: 0, sector: 1, direccion: 'e' }).direccion, 'e');
+assert.equal(crearCiguena({ x: 0, y: 0, sector: 1, direccion: 'ne' }).direccion, DIRECCION_CIGUENA_POR_DEFECTO);
+assert.equal(crearCiguena({ x: 0, y: 0, sector: 1 }).direccion, DIRECCION_CIGUENA_POR_DEFECTO);
+
+// Dirección de aparición: mira hacia dentro según el borde más cercano
+const mapa8x8 = { ancho: 8, alto: 8 };
+assert.equal(calcularDireccionCiguena(mapa8x8, 0, 4), 'e', 'Borde izquierdo mira al este');
+assert.equal(calcularDireccionCiguena(mapa8x8, 7, 4), 'o', 'Borde derecho mira al oeste');
+assert.equal(calcularDireccionCiguena(mapa8x8, 4, 0), 's', 'Borde superior mira al sur');
+assert.equal(calcularDireccionCiguena(mapa8x8, 4, 7), 'n', 'Borde inferior mira al norte');
+assert.equal(calcularDireccionCiguena(mapa8x8, 0, 0), 'e', 'Esquina superior izquierda: empate con prioridad horizontal');
+assert.equal(calcularDireccionCiguena(mapa8x8, 7, 0), 'o', 'Esquina superior derecha: empate con prioridad horizontal');
+assert.equal(calcularDireccionCiguena(mapa8x8, 0, 7), 'e', 'Esquina inferior izquierda: empate con prioridad horizontal');
+assert.equal(calcularDireccionCiguena(mapa8x8, 7, 7), 'o', 'Esquina inferior derecha: empate con prioridad horizontal');
+assert.equal(calcularDireccionCiguena(mapa8x8, 2, 2), 'e', 'Empate izquierda/arriba: gana el eje horizontal');
+assert.equal(calcularDireccionCiguena(mapa8x8, 5, 5), 'o', 'Empate derecha/abajo: gana el eje horizontal');
+assert.equal(calcularDireccionCiguena({ ancho: 5, alto: 5 }, 2, 1), 's', 'Centrado en horizontal pero cerca de arriba');
+assert.equal(calcularDireccionCiguena({ ancho: 5, alto: 5 }, 2, 3), 'n', 'Centrado en horizontal pero cerca de abajo');
+assert.equal(calcularDireccionCiguena({ ancho: 5, alto: 5 }, 2, 2), 'n', 'Centro exacto mira al norte');
+assert.equal(calcularDireccionCiguena({ ancho: 1, alto: 1 }, 0, 0), 'n', 'Mapa de una casilla mira al norte');
+assert.equal(calcularDireccionCiguena({ ancho: 9, alto: 9 }, 4, 4), 'n', 'Centro exacto de un mapa impar mira al norte');
+assert.equal(calcularDireccionCiguena(null, 0, 0), DIRECCION_CIGUENA_POR_DEFECTO);
+
+// aparecerCiguena sin cartas en el mazo falla sin tocar la partida
+const partidaSinMazo = crearEstadoPartida({
+  mapa: mapaCompleto,
+  jugadores: 4,
+  nombresJugadores: nombresPrueba(4),
+});
+assert.deepEqual(partidaSinMazo.mazoCiguena, []);
+const resultadoSinMazo = aparecerCiguena(partidaSinMazo, crearAleatorio(1));
+assert.equal(resultadoSinMazo.ok, false);
+assert.match(resultadoSinMazo.error, /mazo de cigüeñas está agotado/);
+assert.equal(resultadoSinMazo.partida, partidaSinMazo);
 
 // Tabla de apariciones por número de jugadores
 const esperadas = {
@@ -210,6 +335,16 @@ assert.equal(inicio.partida.jugadores, 4);
 assert.deepEqual(inicio.partida.nombresJugadores, nombresInicio);
 assert.notEqual(inicio.partida.nombresJugadores, nombresInicio, 'La partida copia la lista de nombres');
 assert.equal(inicio.partida.ciguenas.length, 4);
+assert.equal(inicio.partida.mazoCiguena.length, 16 - 4, 'Cada cigüeña aparición roba una carta');
+assert.equal(inicio.partida.ciguenas.length + inicio.partida.mazoCiguena.length, TAMANO_MAZO_CIGUENA);
+assert.deepEqual(
+  contarCartas([
+    ...inicio.partida.ciguenas.map((ciguena) => ciguena.tipo),
+    ...inicio.partida.mazoCiguena,
+  ]),
+  composicionEsperada,
+  'Las cigüeñas aparecidas más las cartas restantes forman la composición del mazo',
+);
 assert.equal(inicio.partida.ranas.length, 0, 'Sin nenúfares no aparece ninguna rana');
 assert.deepEqual(inicio.avisosRanas, ['No hay nenúfares libres: no aparece ninguna rana.']);
 
@@ -225,6 +360,13 @@ for (const ciguena of inicio.partida.ciguenas) {
   assert.equal(ciguena.estacion, 1);
   assert.equal(ciguena.sector, Math.floor(ciguena.x / 4) + (ciguena.y >= 4 ? 3 : 1));
   assert.equal(ciguena.numeroCasilla, mapaCompleto.numerosCasillaSpawn[indice]);
+  assert.equal(esTipoCiguenaValido(ciguena.tipo), true, 'Cada cigüeña tiene un tipo del catálogo');
+  assert.equal(esDireccionCiguenaValida(ciguena.direccion), true, 'Cada cigüeña tiene una dirección válida');
+  assert.equal(
+    ciguena.direccion,
+    calcularDireccionCiguena(mapaCompleto, ciguena.x, ciguena.y),
+    'La dirección depende de la casilla de spawn',
+  );
   assert.ok(ciguena.id.startsWith('ciguena-'));
 }
 
@@ -262,9 +404,10 @@ assert.deepEqual(
 const repetida = crearPartida(mapaCompleto, 4, nombresInicio, crearAleatorio(1234));
 assert.deepEqual(repetida.partida.nombresJugadores, inicio.partida.nombresJugadores);
 assert.deepEqual(
-  repetida.partida.ciguenas.map((ciguena) => [ciguena.x, ciguena.y]),
-  inicio.partida.ciguenas.map((ciguena) => [ciguena.x, ciguena.y]),
+  repetida.partida.ciguenas.map((ciguena) => [ciguena.x, ciguena.y, ciguena.tipo, ciguena.direccion]),
+  inicio.partida.ciguenas.map((ciguena) => [ciguena.x, ciguena.y, ciguena.tipo, ciguena.direccion]),
 );
+assert.deepEqual(repetida.partida.mazoCiguena, inicio.partida.mazoCiguena);
 assert.deepEqual(
   repetida.partida.vegetaciones.map((vegetacion) => [vegetacion.x, vegetacion.y]),
   inicio.partida.vegetaciones.map((vegetacion) => [vegetacion.x, vegetacion.y]),
@@ -315,6 +458,12 @@ const estacion4 = finalizarOleada(actual, avanceAleatorio);
 assert.equal(estacion4.partida.estacion, 4);
 assert.equal(estacion4.partida.ciguenas.length, 16);
 assert.equal(MAXIMO_CIGUENAS, 16);
+assert.equal(estacion4.partida.mazoCiguena.length, 0, 'La partida completa agota el mazo');
+assert.deepEqual(
+  contarCartas(estacion4.partida.ciguenas.map((ciguena) => ciguena.tipo)),
+  composicionEsperada,
+  'Las 16 cigüeñas de la partida reparten exactamente las cartas del mazo',
+);
 
 // Ninguna casilla se repitió y todas son de spawn
 const clavesFinales = new Set();
@@ -341,6 +490,22 @@ assert.deepEqual(estacion5.partida.nombresJugadores, nombresInicio);
 
 const estacion5Oleada2 = finalizarOleada(estacion5.partida, avanceAleatorio);
 assert.equal(estacion5Oleada2.partida.oleada, 2);
+
+// El orden de los tipos robados varía con la semilla
+const ordenesTipos = new Set();
+for (let semilla = 1; semilla <= 8; semilla += 1) {
+  let partidaSemilla = crearPartida(mapaCompleto, 8, nombresPrueba(8), crearAleatorio(semilla)).partida;
+  let aleatorioEstaciones = crearAleatorio(semilla + 100);
+
+  for (let i = 0; i < 12; i += 1) {
+    partidaSemilla = finalizarOleada(partidaSemilla, aleatorioEstaciones).partida;
+  }
+
+  assert.equal(partidaSemilla.ciguenas.length, 16);
+  assert.equal(partidaSemilla.mazoCiguena.length, 0);
+  ordenesTipos.add(partidaSemilla.ciguenas.map((ciguena) => ciguena.tipo).join(','));
+}
+assert.ok(ordenesTipos.size > 1, 'El orden de los tipos robados varía con la semilla');
 
 // Dos cigüeñas pueden aparecer en el mismo sector en la misma estación
 const mapaUnSector = crearMapaPrueba({
@@ -372,6 +537,7 @@ const mapaPequeno = crearMapaPrueba({
 });
 const saturada = crearPartida(mapaPequeno, 4, nombresPrueba(4), crearAleatorio(33));
 assert.equal(saturada.partida.ciguenas.length, 2);
+assert.equal(saturada.partida.mazoCiguena.length, 14, 'Las cartas no robadas por saturación se quedan en el mazo');
 assert.match(saturada.aviso, /Solo han aparecido 2 de 4 cigüeñas/);
 
 let saturadaActual = saturada.partida;
@@ -390,6 +556,7 @@ const mapaSinSpawns = crearMapaPrueba({
 });
 const sinSpawns = crearPartida(mapaSinSpawns, 4, nombresPrueba(4), crearAleatorio(41));
 assert.equal(sinSpawns.partida.ciguenas.length, 0);
+assert.equal(sinSpawns.partida.mazoCiguena.length, 16, 'Una colocación fallida no roba cartas');
 assert.match(sinSpawns.aviso, /No quedan casillas de spawn libres/);
 assert.equal(finalizarOleada(sinSpawns.partida, crearAleatorio(42)).partida.oleada, 2);
 

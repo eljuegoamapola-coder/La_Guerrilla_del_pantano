@@ -18,7 +18,54 @@ import {
   tablaApariciones,
 } from '../../dominio/reglas/partida.js';
 import { LONGITUD_MAXIMA_NOMBRE_JUGADOR } from '../../dominio/modelo/partida.js';
+import {
+  MAZO_CIGUENA,
+  TAMANO_MAZO_CIGUENA,
+  TIPOS_CIGUENA,
+} from '../../dominio/constantes/tiposCiguena.js';
 import { crear, opcion, vaciar } from '../utilidadesDom.js';
+
+/**
+ * Resumen visual de la composición del mazo de cigüeñas: un punto del color
+ * de cada tipo, su nombre y el número de cartas.
+ * @returns {HTMLElement}
+ */
+function crearResumenMazoCiguenas() {
+  const cartasPorTipo = new Map(
+    MAZO_CIGUENA.map((entrada) => [entrada.tipo, entrada.cantidad]),
+  );
+  const fichas = [];
+
+  for (const tipo of TIPOS_CIGUENA) {
+    const cantidad = cartasPorTipo.get(tipo.id) ?? 0;
+
+    if (cantidad === 0) {
+      continue;
+    }
+
+    const punto = crear('span', { clase: 'punto-tipo' });
+    punto.style.background = tipo.color;
+
+    fichas.push(
+      crear(
+        'li',
+        { clase: 'mazo-ciguenas__ficha' },
+        punto,
+        crear('span', { texto: `${tipo.nombre} × ${cantidad}` }),
+      ),
+    );
+  }
+
+  return crear(
+    'div',
+    { clase: 'mazo-ciguenas' },
+    crear('span', {
+      clase: 'campo-etiqueta',
+      texto: `Mazo de cigüeñas · ${TAMANO_MAZO_CIGUENA} cartas`,
+    }),
+    crear('ul', { clase: 'mazo-ciguenas__lista' }, ...fichas),
+  );
+}
 
 /**
  * @param {Object} opciones
@@ -204,9 +251,14 @@ export function crearPreparacionPartida({
         avisoNombres,
       ),
       tabla,
+      crearResumenMazoCiguenas(),
       crear('p', {
         clase: 'formulario__ayuda',
         texto: `Cada estación tiene ${OLEADAS_POR_ESTACION} oleadas. Las cigüeñas aparecen al inicio de cada estación; a partir de la estación ${ESTACIONES_CON_APARICION + 1} no aparecen más cigüeñas, pero el juego continúa.`,
+      }),
+      crear('p', {
+        clase: 'formulario__ayuda',
+        texto: `Al empezar la partida se baraja un mazo de ${TAMANO_MAZO_CIGUENA} cartas de cigüeña. Cada cigüeña que aparece roba la carta superior y no se repone: cuantas más cartas haya de un tipo, más probable es que aparezca, y una partida completa agota el mazo.`,
       }),
       crear('p', {
         clase: 'formulario__ayuda',

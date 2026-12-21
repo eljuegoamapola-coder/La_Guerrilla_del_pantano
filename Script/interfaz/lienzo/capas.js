@@ -7,6 +7,11 @@ import {
   TAMANO_CELDA_BASE,
 } from '../../dominio/constantes/limites.js';
 import { COLORES_CUADRANTE, obtenerTerreno } from '../../dominio/constantes/terrenos.js';
+import {
+  obtenerDireccionCiguena,
+  obtenerTipoCiguena,
+  TIPO_CIGUENA_POR_DEFECTO,
+} from '../../dominio/constantes/tiposCiguena.js';
 import { crearIndiceCuadrantes } from '../../dominio/reglas/cuadrantes.js';
 
 const CELDA = TAMANO_CELDA_BASE;
@@ -379,25 +384,120 @@ export function dibujarSpawns(ctx, mapa, indiceCuadrantes, escala) {
 }
 
 /**
- * Dibuja las cigüeñas colocadas en el mapa como fichas numeradas.
- * El número coincide con el orden de la lista de cigüeñas de la partida.
+ * Color de ficha de un tipo de cigüeña; si el tipo no existe en el catálogo
+ * se usa el color del tipo por defecto.
+ * @param {unknown} tipo
+ * @returns {string}
+ */
+function colorTipoCiguena(tipo) {
+  return (
+    obtenerTipoCiguena(tipo)?.color ??
+    obtenerTipoCiguena(TIPO_CIGUENA_POR_DEFECTO)?.color ??
+    '#b9412f'
+  );
+}
+
+/**
+ * Comprueba si unos datos de imagen están listos para dibujarse.
+ * @param {{imagen?:HTMLImageElement, recorte?:{x:number, y:number, ancho:number, alto:number}}|null|undefined} datos
+ * @returns {boolean}
+ */
+function imagenLista(datos) {
+  return Boolean(
+    datos?.imagen &&
+      datos.imagen.complete !== false &&
+      datos.imagen.naturalWidth > 0 &&
+      datos.recorte?.ancho > 0 &&
+      datos.recorte?.alto > 0,
+  );
+}
+
+/**
+ * Dibuja una imagen recortada de márgenes transparentes, centrada y escalada
+ * sin deformar hasta llenar la celda por su lado mayor, rotada opcionalmente
+ * alrededor de su centro.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {number} centroX
+ * @param {number} centroY
+ * @param {{imagen:HTMLImageElement, recorte:{x:number, y:number, ancho:number, alto:number}}} datos
+ * @param {number} [angulo] Grados; 0 = norte, sentido horario.
+ */
+function dibujarImagenEnCelda(ctx, centroX, centroY, datos, angulo = 0) {
+  const { imagen, recorte } = datos;
+  const escala = Math.min(CELDA / recorte.ancho, CELDA / recorte.alto);
+  const ancho = recorte.ancho * escala;
+  const alto = recorte.alto * escala;
+
+  ctx.save();
+  ctx.translate(centroX, centroY);
+  if (angulo !== 0) {
+    ctx.rotate((angulo * Math.PI) / 180);
+  }
+  ctx.drawImage(
+    imagen,
+    recorte.x,
+    recorte.y,
+    recorte.ancho,
+    recorte.alto,
+    -ancho / 2,
+    -alto / 2,
+    ancho,
+    alto,
+  );
+  ctx.restore();
+}
+
+/**
+ * Dibuja una cigüeña con el respaldo de ficha circular del color de su tipo
+ * (sin número) cuando no hay imagen disponible para su tipo.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {number} centroX
+ * @param {number} centroY
+ * @param {string} color
+ * @param {number} escala
+ */
+function dibujarFichaCiguena(ctx, centroX, centroY, color, escala) {
+  const radio = CELDA * 0.36;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(centroX, centroY + 1, radio, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.arc(centroX, centroY, radio, 0, Math.PI * 2);
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.lineWidth = Math.max(1.2, 2.2 / escala);
+  ctx.strokeStyle = '#f7ecd4';
+  ctx.stroke();
+  ctx.restore();
+}
+
+/**
+ * Dibuja las cigüeñas colocadas en el mapa con la imagen de su tipo, rotada
+ * hacia su dirección y recortada para ocupar la celda sin deformarse. Si un
+ * tipo no tiene imagen cargada, dibuja una ficha circular de su color.
+ * El número de la cigüeña solo se muestra en la lista del panel.
  * @param {CanvasRenderingContext2D} ctx
  * @param {Array<import('../../dominio/modelo/partida.js').Ciguena>} ciguenas
  * @param {number} escala
+ * @param {Record<string, {imagen:HTMLImageElement, recorte:{x:number, y:number, ancho:number, alto:number}}>} [imagenes]
  */
-export function dibujarCiguenas(ctx, ciguenas, escala) {
+export function dibujarCiguenas(ctx, ciguenas, escala, imagenes = {}) {
   if (!Array.isArray(ciguenas) || ciguenas.length === 0) {
     return;
   }
 
   const casillaPantalla = CELDA * escala;
 
-  // A zoom muy bajo solo se dibuja un punto para localizar las cigüeñas.
+  // A zoom muy bajo solo se dibuja un punto del color del tipo para localizarlas.
   if (casillaPantalla < 13) {
     ctx.save();
-    ctx.fillStyle = '#b9412f';
 
     for (const ciguena of ciguenas) {
+      ctx.fillStyle = colorTipoCiguena(ciguena.tipo);
       ctx.beginPath();
       ctx.arc(ciguena.x * CELDA + CELDA / 2, ciguena.y * CELDA + CELDA / 2, 2.6, 0, Math.PI * 2);
       ctx.fill();
@@ -407,34 +507,21 @@ export function dibujarCiguenas(ctx, ciguenas, escala) {
     return;
   }
 
-  const radio = CELDA * 0.36;
-  const fuente = Math.max(8, Math.min(CELDA * 0.44, 16 / escala));
-
   ctx.save();
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.font = `800 ${fuente}px "Segoe UI", system-ui, sans-serif`;
 
-  ciguenas.forEach((ciguena, indice) => {
+  for (const ciguena of ciguenas) {
     const centroX = ciguena.x * CELDA + CELDA / 2;
     const centroY = ciguena.y * CELDA + CELDA / 2;
+    const tipo = obtenerTipoCiguena(ciguena.tipo) ?? obtenerTipoCiguena(TIPO_CIGUENA_POR_DEFECTO);
+    const datos = tipo ? imagenes?.[tipo.id] : null;
 
-    ctx.beginPath();
-    ctx.arc(centroX, centroY + 1, radio, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.arc(centroX, centroY, radio, 0, Math.PI * 2);
-    ctx.fillStyle = '#b9412f';
-    ctx.fill();
-    ctx.lineWidth = Math.max(1.2, 2.2 / escala);
-    ctx.strokeStyle = '#f7ecd4';
-    ctx.stroke();
-
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText(String(indice + 1), centroX, centroY + 0.5 / escala);
-  });
+    if (imagenLista(datos)) {
+      const direccion = obtenerDireccionCiguena(ciguena.direccion);
+      dibujarImagenEnCelda(ctx, centroX, centroY, datos, direccion?.angulo ?? 0);
+    } else {
+      dibujarFichaCiguena(ctx, centroX, centroY, colorTipoCiguena(ciguena.tipo), escala);
+    }
+  }
 
   ctx.restore();
 }
@@ -501,13 +588,45 @@ export function dibujarRanas(ctx, ranas, escala) {
 }
 
 /**
- * Dibuja las vegetaciones colocadas en el mapa como fichas verdes, igual que
- * las fichas de cigüeña pero sin número: solo marcan la casilla ocupada.
+ * Dibuja una vegetación con el respaldo de ficha circular verde sin número
+ * cuando no hay imagen disponible.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {number} centroX
+ * @param {number} centroY
+ * @param {number} escala
+ */
+function dibujarFichaVegetacion(ctx, centroX, centroY, escala) {
+  const radio = CELDA * 0.36;
+
+  ctx.save();
+
+  ctx.beginPath();
+  ctx.arc(centroX, centroY + 1, radio, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.arc(centroX, centroY, radio, 0, Math.PI * 2);
+  ctx.fillStyle = '#3f8f4a';
+  ctx.fill();
+  ctx.lineWidth = Math.max(1.2, 2.2 / escala);
+  ctx.strokeStyle = '#f7ecd4';
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+/**
+ * Dibuja las vegetaciones colocadas en el mapa con su imagen, recortada de
+ * márgenes transparentes, centrada en la celda y escalada sin deformar hasta
+ * llenarla por su lado mayor (sin rotación). Mientras no hay imagen disponible
+ * dibuja una ficha circular verde sin número.
  * @param {CanvasRenderingContext2D} ctx
  * @param {Array<import('../../dominio/modelo/partida.js').Vegetacion>} vegetaciones
  * @param {number} escala
+ * @param {{imagen:HTMLImageElement, recorte:{x:number, y:number, ancho:number, alto:number}}|null} [imagen]
  */
-export function dibujarVegetaciones(ctx, vegetaciones, escala) {
+export function dibujarVegetaciones(ctx, vegetaciones, escala, imagen = null) {
   if (!Array.isArray(vegetaciones) || vegetaciones.length === 0) {
     return;
   }
@@ -535,27 +654,20 @@ export function dibujarVegetaciones(ctx, vegetaciones, escala) {
     return;
   }
 
-  const radio = CELDA * 0.36;
+  const lista = imagenLista(imagen);
 
   ctx.save();
 
-  vegetaciones.forEach((vegetacion) => {
+  for (const vegetacion of vegetaciones) {
     const centroX = vegetacion.x * CELDA + CELDA / 2;
     const centroY = vegetacion.y * CELDA + CELDA / 2;
 
-    ctx.beginPath();
-    ctx.arc(centroX, centroY + 1, radio, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.arc(centroX, centroY, radio, 0, Math.PI * 2);
-    ctx.fillStyle = '#3f8f4a';
-    ctx.fill();
-    ctx.lineWidth = Math.max(1.2, 2.2 / escala);
-    ctx.strokeStyle = '#f7ecd4';
-    ctx.stroke();
-  });
+    if (lista) {
+      dibujarImagenEnCelda(ctx, centroX, centroY, imagen);
+    } else {
+      dibujarFichaVegetacion(ctx, centroX, centroY, escala);
+    }
+  }
 
   ctx.restore();
 }

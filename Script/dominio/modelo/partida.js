@@ -3,11 +3,17 @@
  *
  * La partida guarda el mapa elegido (que nunca se modifica), el número de
  * jugadores, la estación y oleada actuales, las cigüeñas colocadas en el
- * tablero, las ranas de los jugadores y las vegetaciones colocadas al iniciar
- * la partida.
+ * tablero, las cartas que quedan en el mazo de cigüeñas, las ranas de los
+ * jugadores y las vegetaciones colocadas al iniciar la partida.
  */
 
 import { crearId } from '../../utilidades/ids.js';
+import {
+  DIRECCION_CIGUENA_POR_DEFECTO,
+  esDireccionCiguenaValida,
+  esTipoCiguenaValido,
+  TIPO_CIGUENA_POR_DEFECTO,
+} from '../constantes/tiposCiguena.js';
 
 /** Longitud máxima de cada nombre de jugador. */
 export const LONGITUD_MAXIMA_NOMBRE_JUGADOR = 24;
@@ -20,6 +26,8 @@ export const LONGITUD_MAXIMA_NOMBRE_JUGADOR = 24;
  * @property {number} sector Número de cuadrante (posición en la lista, 1-based).
  * @property {number|null} numeroCasilla Número de casilla de spawn dentro del sector.
  * @property {number} estacion Estación en la que apareció.
+ * @property {string} tipo Identificador del tipo de cigüeña (ver `tiposCiguena.js`).
+ * @property {string} direccion Dirección a la que mira (`'n' | 'e' | 's' | 'o'`).
  */
 
 /**
@@ -47,13 +55,15 @@ export const LONGITUD_MAXIMA_NOMBRE_JUGADOR = 24;
  * @property {number} estacion
  * @property {number} oleada
  * @property {Ciguena[]} ciguenas
+ * @property {string[]} mazoCiguena Cartas de cigüeña que quedan por robar (la primera es la superior).
  * @property {Rana[]} ranas
  * @property {Vegetacion[]} vegetaciones
  */
 
 /**
- * Crea una cigüeña normalizada.
- * @param {{id?:string, x:number, y:number, sector:number, numeroCasilla?:number|null, estacion?:number}} datos
+ * Crea una cigüeña normalizada. Un tipo o una dirección desconocidos o
+ * ausentes se sustituyen por los valores por defecto.
+ * @param {{id?:string, x:number, y:number, sector:number, numeroCasilla?:number|null, estacion?:number, tipo?:string, direccion?:string}} datos
  * @returns {Ciguena}
  */
 export function crearCiguena(datos) {
@@ -64,6 +74,10 @@ export function crearCiguena(datos) {
     sector: Number(datos.sector),
     numeroCasilla: Number.isInteger(datos.numeroCasilla) ? datos.numeroCasilla : null,
     estacion: Number.isInteger(datos.estacion) ? datos.estacion : 1,
+    tipo: esTipoCiguenaValido(datos.tipo) ? datos.tipo : TIPO_CIGUENA_POR_DEFECTO,
+    direccion: esDireccionCiguenaValida(datos.direccion)
+      ? datos.direccion
+      : DIRECCION_CIGUENA_POR_DEFECTO,
   };
 }
 
@@ -120,7 +134,7 @@ export function normalizarNombresJugadores(nombres, jugadores) {
 
 /**
  * Crea el estado base de una partida.
- * @param {{mapa:import('./mapa.js').DocumentoMapa, jugadores:number, nombresJugadores?:string[], estacion?:number, oleada?:number, ciguenas?:Ciguena[], ranas?:Rana[], vegetaciones?:Vegetacion[]}} datos
+ * @param {{mapa:import('./mapa.js').DocumentoMapa, jugadores:number, nombresJugadores?:string[], estacion?:number, oleada?:number, ciguenas?:Ciguena[], mazoCiguena?:string[], ranas?:Rana[], vegetaciones?:Vegetacion[]}} datos
  * @returns {Partida}
  */
 export function crearEstadoPartida(datos) {
@@ -131,6 +145,7 @@ export function crearEstadoPartida(datos) {
     estacion: Number.isInteger(datos.estacion) ? datos.estacion : 1,
     oleada: Number.isInteger(datos.oleada) ? datos.oleada : 1,
     ciguenas: Array.isArray(datos.ciguenas) ? [...datos.ciguenas] : [],
+    mazoCiguena: Array.isArray(datos.mazoCiguena) ? [...datos.mazoCiguena] : [],
     ranas: Array.isArray(datos.ranas) ? [...datos.ranas] : [],
     vegetaciones: Array.isArray(datos.vegetaciones) ? [...datos.vegetaciones] : [],
   };

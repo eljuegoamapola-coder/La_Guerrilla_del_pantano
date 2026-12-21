@@ -25,6 +25,85 @@ export function cargarImagen(src) {
 }
 
 /**
+ * Calcula el recorte de una imagen eliminando los márgenes transparentes.
+ * Recorre el canal alfa en un canvas oculto y devuelve el rectángulo que
+ * encierra los píxeles visibles, en píxeles naturales de la imagen.
+ * Devuelve `null` si la imagen no se puede leer o está totalmente vacía.
+ * @param {HTMLImageElement} imagen
+ * @param {number} [umbralAlfa] Alfa mínimo (0–255) para considerar un píxel visible.
+ * @returns {{x:number, y:number, ancho:number, alto:number}|null}
+ */
+export function calcularRecorteTransparente(imagen, umbralAlfa = 8) {
+  const ancho = Number(imagen?.naturalWidth) || 0;
+  const alto = Number(imagen?.naturalHeight) || 0;
+
+  if (ancho <= 0 || alto <= 0) {
+    return null;
+  }
+
+  const canvas = document.createElement('canvas');
+  canvas.width = ancho;
+  canvas.height = alto;
+  const contexto = canvas.getContext('2d', { willReadFrequently: true });
+
+  if (!contexto) {
+    return null;
+  }
+
+  contexto.drawImage(imagen, 0, 0);
+
+  let datos;
+
+  try {
+    datos = contexto.getImageData(0, 0, ancho, alto).data;
+  } catch {
+    return null;
+  }
+
+  let minX = ancho;
+  let minY = alto;
+  let maxX = -1;
+  let maxY = -1;
+
+  for (let y = 0; y < alto; y += 1) {
+    const fila = y * ancho * 4;
+
+    for (let x = 0; x < ancho; x += 1) {
+      if (datos[fila + x * 4 + 3] <= umbralAlfa) {
+        continue;
+      }
+
+      if (x < minX) {
+        minX = x;
+      }
+
+      if (x > maxX) {
+        maxX = x;
+      }
+
+      if (y < minY) {
+        minY = y;
+      }
+
+      if (y > maxY) {
+        maxY = y;
+      }
+    }
+  }
+
+  if (maxX < minX || maxY < minY) {
+    return null;
+  }
+
+  return {
+    x: minX,
+    y: minY,
+    ancho: maxX - minX + 1,
+    alto: maxY - minY + 1,
+  };
+}
+
+/**
  * Calcula los bytes aproximados de un data URL.
  * @param {string} dataUrl
  * @returns {number}

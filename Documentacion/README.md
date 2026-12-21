@@ -9,7 +9,7 @@
 
 ## Mecánicas
 
-- [Modo juego](mecanicas/modo-juego.md) — Flujo de pantallas, mapa de solo lectura, ajustes de vista, tabla de apariciones por jugadores, estaciones, oleadas, sorteo de cigüeñas, vegetación inicial, saturación y límites actuales.
+- [Modo juego](mecanicas/modo-juego.md) — Flujo de pantallas, mapa de solo lectura, ajustes de vista, tabla de apariciones por jugadores, estaciones, oleadas, mazo y tipos de cigüeñas, vegetación inicial, saturación y límites actuales.
 
 ## Guías
 
