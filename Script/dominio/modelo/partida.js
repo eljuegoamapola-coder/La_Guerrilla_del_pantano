@@ -45,7 +45,7 @@ export const LONGITUD_MAXIMA_NOMBRE_JUGADOR = 24;
  * @property {number} jugador Número de jugador (1-based, posición en nombresJugadores).
  * @property {number} x
  * @property {number} y
- * @property {number} sector Número de cuadrante (posición en la lista, 1-based).
+ * @property {number|null} sector Número de cuadrante (posición en la lista, 1-based) de su casilla actual, o null si está fuera de todo cuadrante.
  */
 
 /**
@@ -59,6 +59,7 @@ export const LONGITUD_MAXIMA_NOMBRE_JUGADOR = 24;
  * @property {string[]} mazoCiguena Cartas de cigüeña que quedan por robar (la primera es la superior).
  * @property {Rana[]} ranas
  * @property {Vegetacion[]} vegetaciones
+ * @property {number|null} turnoJugador Jugador al que le toca mover su rana en la oleada actual, o null si ya han movido todos.
  */
 
 /**
@@ -108,18 +109,64 @@ export function crearCiguena(datos) {
 }
 
 /**
- * Crea una rana normalizada.
- * @param {{id?:string, jugador:number, x:number, y:number, sector:number}} datos
+ * Crea una rana normalizada. El sector solo admite enteros positivos; en
+ * cualquier otro caso (por ejemplo, una rana fuera de todo cuadrante) queda
+ * en null.
+ * @param {{id?:string, jugador:number, x:number, y:number, sector?:number|null}} datos
  * @returns {Rana}
  */
 export function crearRana(datos) {
+  const sector = Number(datos.sector);
+
   return {
     id: typeof datos.id === 'string' && datos.id ? datos.id : crearId('rana'),
     jugador: Number(datos.jugador),
     x: Number(datos.x),
     y: Number(datos.y),
-    sector: Number(datos.sector),
+    sector:
+      datos.sector !== null && datos.sector !== undefined && Number.isInteger(sector) && sector > 0
+        ? sector
+        : null,
   };
+}
+
+/**
+ * Primer jugador (de 1 a `jugadores`) que tiene rana, o null si ninguno tiene.
+ * Marca el inicio del orden de turno de las ranas.
+ * @param {Rana[]} ranas
+ * @param {number} jugadores
+ * @returns {number|null}
+ */
+export function primerJugadorConRana(ranas, jugadores) {
+  const conRana = new Set((Array.isArray(ranas) ? ranas : []).map((rana) => rana.jugador));
+
+  for (let jugador = 1; jugador <= jugadores; jugador += 1) {
+    if (conRana.has(jugador)) {
+      return jugador;
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Siguiente jugador (con número mayor que `jugadorActual`) que tiene rana, o
+ * null si ya no queda ninguno. Los jugadores sin rana se saltan.
+ * @param {Rana[]} ranas
+ * @param {number} jugadores
+ * @param {number} jugadorActual
+ * @returns {number|null}
+ */
+export function siguienteJugadorConRana(ranas, jugadores, jugadorActual) {
+  const conRana = new Set((Array.isArray(ranas) ? ranas : []).map((rana) => rana.jugador));
+
+  for (let jugador = Number(jugadorActual) + 1; jugador <= jugadores; jugador += 1) {
+    if (conRana.has(jugador)) {
+      return jugador;
+    }
+  }
+
+  return null;
 }
 
 /**
@@ -159,20 +206,30 @@ export function normalizarNombresJugadores(nombres, jugadores) {
 }
 
 /**
- * Crea el estado base de una partida.
- * @param {{mapa:import('./mapa.js').DocumentoMapa, jugadores:number, nombresJugadores?:string[], estacion?:number, oleada?:number, ciguenas?:Ciguena[], mazoCiguena?:string[], ranas?:Rana[], vegetaciones?:Vegetacion[]}} datos
+ * Crea el estado base de una partida. Si no se indica `turnoJugador`, el turno
+ * empieza en el primer jugador con rana (o queda en null si no hay ranas).
+ * @param {{mapa:import('./mapa.js').DocumentoMapa, jugadores:number, nombresJugadores?:string[], estacion?:number, oleada?:number, ciguenas?:Ciguena[], mazoCiguena?:string[], ranas?:Rana[], vegetaciones?:Vegetacion[], turnoJugador?:number|null}} datos
  * @returns {Partida}
  */
 export function crearEstadoPartida(datos) {
+  const jugadores = Number(datos.jugadores);
+  const ranas = Array.isArray(datos.ranas) ? [...datos.ranas] : [];
+
   return {
     mapa: datos.mapa,
-    jugadores: Number(datos.jugadores),
-    nombresJugadores: normalizarNombresJugadores(datos.nombresJugadores, Number(datos.jugadores)),
+    jugadores,
+    nombresJugadores: normalizarNombresJugadores(datos.nombresJugadores, jugadores),
     estacion: Number.isInteger(datos.estacion) ? datos.estacion : 1,
     oleada: Number.isInteger(datos.oleada) ? datos.oleada : 1,
     ciguenas: Array.isArray(datos.ciguenas) ? [...datos.ciguenas] : [],
     mazoCiguena: Array.isArray(datos.mazoCiguena) ? [...datos.mazoCiguena] : [],
-    ranas: Array.isArray(datos.ranas) ? [...datos.ranas] : [],
+    ranas,
     vegetaciones: Array.isArray(datos.vegetaciones) ? [...datos.vegetaciones] : [],
+    turnoJugador:
+      datos.turnoJugador === undefined
+        ? primerJugadorConRana(ranas, jugadores)
+        : Number.isInteger(datos.turnoJugador)
+          ? datos.turnoJugador
+          : null,
   };
 }

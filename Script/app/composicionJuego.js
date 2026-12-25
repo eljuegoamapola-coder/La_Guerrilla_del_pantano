@@ -12,6 +12,7 @@ import {
   esNumeroJugadoresValido,
   finalizarOleada,
 } from '../dominio/reglas/partida.js';
+import { moverRana, ranaDelTurno } from '../dominio/reglas/movimientoRana.js';
 import {
   crearPreferenciasVistaIniciales,
   normalizarPreferenciasVista,
@@ -71,10 +72,29 @@ export function iniciarJuego() {
     preferenciasVista,
   });
 
+  /** Id de la rana seleccionada para moverla (estado efímero de interfaz). */
+  let ranaSeleccionadaId = null;
+
+  /**
+   * Nombre visible de un jugador de la partida.
+   * @param {import('../dominio/modelo/partida.js').Partida} partida
+   * @param {number} jugador
+   * @returns {string}
+   */
+  function nombreJugador(partida, jugador) {
+    return partida.nombresJugadores?.[jugador - 1] ?? `Jugador ${jugador}`;
+  }
+
   function estadoParaRenderizar(estado) {
     const preferencias = estado.preferenciasVista ?? crearPreferenciasVistaIniciales();
     const elementosVisibles = preferencias.elementosVisibles ?? {};
     const elementoVisible = (id) => elementosVisibles[id] !== false;
+    const partida = estado.fase === 'partida' ? estado.partida : null;
+    const ranaTurno = partida ? ranaDelTurno(partida) : null;
+    const ranaSeleccionada =
+      partida && ranaSeleccionadaId
+        ? partida.ranas.find((rana) => rana.id === ranaSeleccionadaId) ?? null
+        : null;
 
     return {
       mapa: estado.mapa,
@@ -87,11 +107,12 @@ export function iniciarJuego() {
       mostrarCobertura: false,
       cuadranteSeleccionado: null,
       casillaSeleccionada: null,
-      ciguenas:
-        estado.fase === 'partida' && estado.partida ? estado.partida.ciguenas : null,
-      ranas: estado.fase === 'partida' && estado.partida ? estado.partida.ranas : null,
-      vegetaciones:
-        estado.fase === 'partida' && estado.partida ? estado.partida.vegetaciones : null,
+      ciguenas: partida ? partida.ciguenas : null,
+      ranas: partida ? partida.ranas : null,
+      ranaTurno,
+      ranaSeleccionada,
+      ranaSeleccionadaId: ranaSeleccionada?.id ?? null,
+      vegetaciones: partida ? partida.vegetaciones : null,
       coloresTerreno: preferencias.coloresTerreno,
       fondoVista: {
         visible: preferencias.fondoVisible,
@@ -128,6 +149,7 @@ export function iniciarJuego() {
   const navegacion = crearNavegacion({
     canvas: porId('lienzo-juego-interaccion'),
     renderizador,
+    alPulsarCasilla: manejarClicCasilla,
   });
 
   const selectorMapas = crearSelectorMapas({
@@ -226,6 +248,7 @@ export function iniciarJuego() {
         estado.jugadores,
         nombres,
       );
+      ranaSeleccionadaId = null;
       almacen.actualizar({ fase: 'partida', partida });
 
       if (aviso) {
@@ -265,6 +288,80 @@ export function iniciarJuego() {
     }
   }
 
+  /**
+   * Gestiona un clic (sin arrastre) sobre una casilla del mapa durante la
+   * partida: primero selecciona la rana del turno y después mueve la rana
+   * seleccionada a la casilla pulsada (o pasa turno si es su propia casilla).
+   * Devuelve true si el clic se ha consumido.
+   * @param {{x:number, y:number}} casilla
+   * @returns {boolean}
+   */
+  function manejarClicCasilla({ x, y }) {
+    const estado = almacen.obtenerEstado();
+
+    if (estado.fase !== 'partida' || !estado.partida) {
+      return false;
+    }
+
+    const partida = estado.partida;
+    const ranaTurno = ranaDelTurno(partida);
+
+    if (!ranaTurno) {
+      return false;
+    }
+
+    if (x < 0 || y < 0 || x >= partida.mapa.ancho || y >= partida.mapa.alto) {
+      return false;
+    }
+
+    const seleccionada = ranaSeleccionadaId === ranaTurno.id;
+    const nombreTurno = nombreJugador(partida, ranaTurno.jugador);
+
+    if (!seleccionada) {
+      if (ranaTurno.x === x && ranaTurno.y === y) {
+        ranaSeleccionadaId = ranaTurno.id;
+        renderizador.solicitarInteraccion();
+        notificaciones.info(
+          `Rana de ${nombreTurno} seleccionada. Pulsa una casilla libre para moverla o su propia casilla para pasar turno.`,
+        );
+        return true;
+      }
+
+      const otraRana = partida.ranas.find(
+        (rana) => rana.jugador !== ranaTurno.jugador && rana.x === x && rana.y === y,
+      );
+
+      if (otraRana) {
+        notificaciones.aviso(
+          `No es el turno de ${nombreJugador(partida, otraRana.jugador)}: mueve la rana de ${nombreTurno}.`,
+        );
+        return true;
+      }
+
+      return false;
+    }
+
+    const resultado = moverRana(partida, ranaTurno.jugador, x, y);
+
+    if (!resultado.ok) {
+      notificaciones.aviso(resultado.error);
+      return true;
+    }
+
+    ranaSeleccionadaId = null;
+    almacen.actualizar({ partida: resultado.partida });
+
+    if (resultado.paso) {
+      notificaciones.info(`${nombreTurno} pasa turno sin mover la rana.`);
+    }
+
+    if (resultado.partida.turnoJugador === null) {
+      notificaciones.info('Todas las ranas han movido: ya puedes pulsar Finalizar oleada.');
+    }
+
+    return true;
+  }
+
   function avanzarOleada() {
     const estado = almacen.obtenerEstado();
 
@@ -273,7 +370,15 @@ export function iniciarJuego() {
     }
 
     const anterior = estado.partida;
-    const { partida, aviso } = finalizarOleada(anterior);
+    const resultado = finalizarOleada(anterior);
+
+    if (!resultado.ok) {
+      notificaciones.aviso(resultado.error);
+      return;
+    }
+
+    const { partida, aviso } = resultado;
+    ranaSeleccionadaId = null;
     almacen.actualizar({ partida });
 
     if (partida.estacion <= anterior.estacion) {
@@ -312,6 +417,7 @@ export function iniciarJuego() {
       }
     }
 
+    ranaSeleccionadaId = null;
     almacen.actualizar({ fase: 'mapa', mapa: null, partida: null });
     refrescarSelector();
   }
@@ -349,6 +455,21 @@ export function iniciarJuego() {
     });
   });
 
+  function alPulsarTecla(evento) {
+    if (evento.key !== 'Escape' || !ranaSeleccionadaId) {
+      return;
+    }
+
+    if (document.querySelector('dialog[open]')) {
+      return;
+    }
+
+    ranaSeleccionadaId = null;
+    renderizador.solicitarInteraccion();
+  }
+
+  window.addEventListener('keydown', alPulsarTecla);
+
   let ultimaFase = null;
   let ultimoMapaId = null;
   let ultimaPartidaPanel = null;
@@ -358,6 +479,16 @@ export function iniciarJuego() {
     const cambioMapa = (estado.mapa?.id ?? null) !== ultimoMapaId;
     ultimaFase = estado.fase;
     ultimoMapaId = estado.mapa?.id ?? null;
+
+    if (estado.fase !== 'partida' || !estado.partida) {
+      ranaSeleccionadaId = null;
+    } else if (ranaSeleccionadaId) {
+      const ranaTurno = ranaDelTurno(estado.partida);
+
+      if (!ranaTurno || ranaTurno.id !== ranaSeleccionadaId) {
+        ranaSeleccionadaId = null;
+      }
+    }
 
     porId('paso-mapa').hidden = estado.fase !== 'mapa';
     porId('paso-preparacion').hidden = estado.fase !== 'preparacion';
@@ -378,6 +509,7 @@ export function iniciarJuego() {
     ultimaPartidaPanel = estado.fase === 'partida' ? estado.partida : null;
 
     renderizador.solicitarMapa();
+    renderizador.solicitarInteraccion();
     sincronizacionFondo.sincronizar(estado.mapa);
 
     if (estado.fase === 'partida' && estado.mapa) {
@@ -399,6 +531,7 @@ export function iniciarJuego() {
   return {
     destruir() {
       desuscribir();
+      window.removeEventListener('keydown', alPulsarTecla);
       navegacion.destruir();
       renderizador.destruir();
     },

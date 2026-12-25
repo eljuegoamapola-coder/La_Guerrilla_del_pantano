@@ -186,7 +186,7 @@ assert.deepEqual(caminoDe(conFicha.ciguenas[0]), [
   [4, 1],
 ]);
 
-// El agua profunda se vuela con pasos normales: cruzarla cuesta 2 movimientos
+// Casilla aislada de agua profunda: entrar cuesta 1 y salir cuesta 1 (2 en total)
 const mapaAgua = crearMapa(8, 8, [{ x: 3, y: 2, terreno: 'agua_profunda' }]);
 const cruza = planificarCaminosCiguenas(
   crearPartidaPrueba({
@@ -222,6 +222,89 @@ assert.deepEqual(caminoDe(saleDelAgua.ciguenas[0]), [
   [5, 2],
   [6, 2],
 ]);
+
+// Un lago de varias casillas se vuela por zonas: 1 al entrar, gratis por
+// dentro y 1 al salir; el resto de puntos sigue sirviendo para avanzar
+const lago = [
+  { x: 3, y: 2, terreno: 'agua_profunda' },
+  { x: 4, y: 2, terreno: 'agua_profunda' },
+  { x: 5, y: 2, terreno: 'agua_profunda' },
+];
+const mapaLago = crearMapa(10, 10, lago);
+const cruzaLago = planificarCaminosCiguenas(
+  crearPartidaPrueba({
+    mapa: mapaLago,
+    ciguenas: [{ x: 2, y: 2, sector: 1, direccion: 'e' }],
+  }),
+);
+assert.deepEqual(caminoDe(cruzaLago.ciguenas[0]), [
+  [3, 2],
+  [4, 2],
+  [5, 2],
+  [6, 2],
+  [7, 2],
+]);
+
+// Entrar en un lago con el último punto: se desliza hasta la orilla lejana y
+// allí pasa el turno; al siguiente sale y continúa con sus 3 puntos
+const entraAlLago = planificarCaminosCiguenas(
+  crearPartidaPrueba({
+    mapa: mapaLago,
+    ciguenas: [{ x: 0, y: 2, sector: 1, direccion: 'e' }],
+  }),
+);
+assert.deepEqual(caminoDe(entraAlLago.ciguenas[0]), [
+  [1, 2],
+  [2, 2],
+  [3, 2],
+  [4, 2],
+  [5, 2],
+]);
+const trasLago = moverCiguenas(entraAlLago);
+assert.equal(trasLago.ciguenas[0].x, 5);
+assert.equal(trasLago.ciguenas[0].y, 2);
+const saleDelLago = planificarCaminosCiguenas(trasLago);
+assert.deepEqual(caminoDe(saleDelLago.ciguenas[0]), [
+  [6, 2],
+  [7, 2],
+  [8, 2],
+]);
+
+// Orilla lejana bloqueada: bordea con paso lateral (entrar al agua fue 1,
+// el paso lateral a tierra cuesta 1 y el resto sigue gastando puntos)
+const mapaLagoBloqueado = crearMapa(10, 10, [
+  ...lago,
+  { x: 6, y: 2, terreno: 'vegetacion' },
+]);
+const lagoBloqueado = planificarCaminosCiguenas(
+  crearPartidaPrueba({
+    mapa: mapaLagoBloqueado,
+    ciguenas: [{ x: 2, y: 2, sector: 1, direccion: 'e' }],
+  }),
+  siempre(0),
+);
+assert.deepEqual(caminoDe(lagoBloqueado.ciguenas[0]), [
+  [3, 2],
+  [4, 2],
+  [5, 2],
+  [5, 1],
+  [6, 1],
+]);
+
+// Mapa degenerado de solo agua profunda: el sobrevuelo gratuito tiene tope y
+// no entra en bucle
+const mapaTodoAgua = crearMapa(4, 4, [
+  ...Array.from({ length: 4 }, (_, y) =>
+    Array.from({ length: 4 }, (_, x) => ({ x, y, terreno: 'agua_profunda' })),
+  ).flat(),
+]);
+const todoAgua = planificarCaminosCiguenas(
+  crearPartidaPrueba({
+    mapa: mapaTodoAgua,
+    ciguenas: [{ x: 1, y: 1, sector: 1, direccion: 'e' }],
+  }),
+);
+assert.ok(todoAgua.ciguenas[0].camino.length <= 4, 'El sobrevuelo tiene tope');
 
 // El agua poco profunda es pisable con coste normal
 const mapaSomera = crearMapa(8, 8, [{ x: 3, y: 2, terreno: 'agua_poco_profunda' }]);

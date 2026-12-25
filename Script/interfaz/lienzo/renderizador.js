@@ -18,6 +18,7 @@ import {
   dibujarFondo,
   dibujarPrevisualizacion,
   dibujarRanas,
+  dibujarResaltadoRana,
   dibujarSpawns,
   dibujarTerrenos,
   dibujarVegetaciones,
@@ -226,6 +227,19 @@ export function crearRenderizador({
     }
 
     aplicarTransformacionMapa(contextoInteraccion);
+
+    if (estado.mostrarRanas !== false) {
+      if (estado.ranaTurno) {
+        dibujarResaltadoRana(
+          contextoInteraccion,
+          estado.ranaTurno,
+          camara.escala,
+          estado.ranaSeleccionadaId === estado.ranaTurno.id,
+        );
+      } else if (estado.ranaSeleccionada) {
+        dibujarResaltadoRana(contextoInteraccion, estado.ranaSeleccionada, camara.escala, true);
+      }
+    }
 
     if (estado.casillaSeleccionada) {
       dibujarCeldaSeleccionada(

@@ -60,6 +60,14 @@ export function crearPanelPartida({ contenedor, alFinalizarOleada, alCambiarMapa
   const estacionValor = crear('strong', { clase: 'turno__valor' });
   const oleadaValor = crear('strong', { clase: 'turno__valor' });
   const resumen = crear('p', { clase: 'texto-sutil' });
+  const turnoRana = crear('div', { clase: 'turno-rana' });
+  const ayudaOleada = crear('p', { clase: 'formulario__ayuda' });
+  const botonFinalizar = crear('button', {
+    clase: 'boton boton--primario boton-partida',
+    tipo: 'button',
+    texto: 'Finalizar oleada',
+    on: { click: alFinalizarOleada },
+  });
   const contadorRanas = crear('span', { clase: 'contador', texto: '0' });
   const listaRanas = crear('ul', { clase: 'lista-ranas' });
   const contadorCiguenas = crear('span', { clase: 'contador', texto: '0' });
@@ -107,16 +115,9 @@ export function crearPanelPartida({ contenedor, alFinalizarOleada, alCambiarMapa
         ),
       ),
       resumen,
-      crear('button', {
-        clase: 'boton boton--primario boton-partida',
-        tipo: 'button',
-        texto: 'Finalizar oleada',
-        on: { click: alFinalizarOleada },
-      }),
-      crear('p', {
-        clase: 'formulario__ayuda',
-        texto: `Al pulsar Finalizar oleada se mueven las cigüeñas. Al terminar la oleada ${OLEADAS_POR_ESTACION} empieza la estación siguiente y aparecen cigüeñas. El movimiento de los jugadores llegará en una fase posterior.`,
-      }),
+      turnoRana,
+      botonFinalizar,
+      ayudaOleada,
     ),
     crear(
       'section',
@@ -179,12 +180,33 @@ export function crearPanelPartida({ contenedor, alFinalizarOleada, alCambiarMapa
     estacionValor.textContent = String(partida.estacion);
     oleadaValor.textContent = `${partida.oleada} / ${OLEADAS_POR_ESTACION}`;
     const ranas = Array.isArray(partida.ranas) ? partida.ranas : [];
+    const turnoJugador = Number.isInteger(partida.turnoJugador) ? partida.turnoJugador : null;
     resumen.textContent = `Cigüeñas en el mapa: ${partida.ciguenas.length} / ${MAXIMO_CIGUENAS} · Ranas: ${ranas.length} / ${partida.jugadores} · Vegetación: ${partida.vegetaciones.length}`;
     contadorCiguenas.textContent = String(partida.ciguenas.length);
 
     const nombresJugadores = Array.isArray(partida.nombresJugadores)
       ? partida.nombresJugadores
       : [];
+    const nombreDeJugador = (jugador) =>
+      nombresJugadores[jugador - 1] ?? `Jugador ${jugador}`;
+
+    turnoRana.classList.toggle('turno-rana--activo', turnoJugador !== null);
+    turnoRana.classList.toggle('turno-rana--completo', turnoJugador === null);
+
+    if (turnoJugador !== null) {
+      turnoRana.textContent = `Turno de las ranas: mueve el jugador ${turnoJugador} · ${nombreDeJugador(turnoJugador)}.`;
+    } else if (ranas.length > 0) {
+      turnoRana.textContent = 'Todas las ranas han movido en esta oleada.';
+    } else {
+      turnoRana.textContent = 'No hay ranas en el mapa: puedes finalizar la oleada.';
+    }
+
+    const rondaCompleta = turnoJugador === null;
+    botonFinalizar.disabled = !rondaCompleta;
+    ayudaOleada.textContent = rondaCompleta
+      ? `Al pulsar Finalizar oleada se mueven las cigüeñas. Al terminar la oleada ${OLEADAS_POR_ESTACION} empieza la estación siguiente y aparecen cigüeñas.`
+      : `Cada jugador mueve su rana una vez por oleada, en orden de jugador (1 → ${partida.jugadores}): pulsa su rana en el mapa y después la casilla de destino (o su propia casilla para pasar turno). Cuando todas las ranas hayan movido se habilitará Finalizar oleada.`;
+
     contadorJugadores.textContent = String(nombresJugadores.length);
     vaciar(listaJugadores);
 
@@ -194,15 +216,33 @@ export function crearPanelPartida({ contenedor, alFinalizarOleada, alCambiarMapa
       );
     } else {
       nombresJugadores.forEach((nombre, indice) => {
+        const numero = indice + 1;
+        const tieneRana = ranas.some((rana) => rana.jugador === numero);
+        let estadoJugador = 'Sin rana';
+        let claseEstado = '';
+
+        if (tieneRana) {
+          if (turnoJugador === numero) {
+            estadoJugador = 'Mueve ahora';
+            claseEstado = 'fila-jugador--turno';
+          } else if (turnoJugador === null || numero < turnoJugador) {
+            estadoJugador = 'Ya ha movido';
+            claseEstado = 'fila-jugador--movido';
+          } else {
+            estadoJugador = 'En espera';
+          }
+        }
+
         listaJugadores.append(
           crear(
             'li',
-            { clase: 'fila-jugador' },
+            { clase: ['fila-jugador', claseEstado] },
             crear('span', {
               clase: 'fila-jugador__numero',
-              texto: String(indice + 1),
+              texto: String(numero),
             }),
             crear('strong', { clase: 'fila-jugador__nombre', texto: nombre }),
+            crear('span', { clase: 'fila-jugador__estado', texto: estadoJugador }),
           ),
         );
       });
@@ -217,11 +257,14 @@ export function crearPanelPartida({ contenedor, alFinalizarOleada, alCambiarMapa
       );
     } else {
       ranas.forEach((rana) => {
-        const nombre = nombresJugadores[rana.jugador - 1] ?? `Jugador ${rana.jugador}`;
+        const nombre = nombreDeJugador(rana.jugador);
+        const esTurno = rana.jugador === turnoJugador;
+        const textoSector =
+          Number.isInteger(rana.sector) ? `Sector ${rana.sector}` : 'Sin sector';
         listaRanas.append(
           crear(
             'li',
-            { clase: 'fila-ciguena fila-rana' },
+            { clase: ['fila-ciguena', 'fila-rana', esTurno ? 'fila-rana--turno' : ''] },
             crear('span', {
               clase: 'fila-ciguena__numero fila-rana__numero',
               texto: String(rana.jugador),
@@ -232,7 +275,7 @@ export function crearPanelPartida({ contenedor, alFinalizarOleada, alCambiarMapa
               crear('strong', { texto: nombre }),
               crear('span', {
                 clase: 'texto-sutil',
-                texto: `Sector ${rana.sector}`,
+                texto: esTurno ? `${textoSector} · Mueve ahora` : textoSector,
               }),
             ),
           ),

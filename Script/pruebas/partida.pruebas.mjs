@@ -55,6 +55,7 @@ import {
   tablaApariciones,
   vegetacionesPorSector,
 } from '../dominio/reglas/partida.js';
+import { moverRana } from '../dominio/reglas/movimientoRana.js';
 import { crearAleatorio } from '../utilidades/aleatorio.js';
 
 /**
@@ -64,6 +65,29 @@ import { crearAleatorio } from '../utilidades/aleatorio.js';
  */
 function nombresPrueba(jugadores) {
   return Array.from({ length: jugadores }, (_, indice) => `Jugador ${indice + 1}`);
+}
+
+/**
+ * Pasa turno con todas las ranas (moverlas a su propia casilla) y finaliza la
+ * oleada. Comprueba que la ronda se completa y que finalizarOleada la acepta.
+ * @param {import('../dominio/modelo/partida.js').Partida} partida
+ * @param {()=>number} aleatorio
+ * @returns {{ok:true, partida:import('../dominio/modelo/partida.js').Partida, aviso:string|null}}
+ */
+function finalizarOleadaCompleta(partida, aleatorio) {
+  let actual = partida;
+
+  while (actual.turnoJugador !== null && actual.turnoJugador !== undefined) {
+    const rana = actual.ranas.find((candidata) => candidata.jugador === actual.turnoJugador);
+    assert.ok(rana, 'El turno debe ser de un jugador con rana');
+    const movimiento = moverRana(actual, actual.turnoJugador, rana.x, rana.y);
+    assert.equal(movimiento.ok, true);
+    actual = movimiento.partida;
+  }
+
+  const resultado = finalizarOleada(actual, aleatorio);
+  assert.equal(resultado.ok, true);
+  return resultado;
 }
 
 /**
@@ -419,7 +443,7 @@ assert.deepEqual(
 
 // El original no se muta al avanzar las oleadas
 const ciguenasOriginales = inicio.partida.ciguenas.length;
-const trasPrimeraOleada = finalizarOleada(inicio.partida, crearAleatorio(7));
+const trasPrimeraOleada = finalizarOleadaCompleta(inicio.partida, crearAleatorio(7));
 assert.equal(inicio.partida.oleada, 1);
 assert.equal(inicio.partida.ciguenas.length, ciguenasOriginales);
 assert.equal(trasPrimeraOleada.partida.oleada, 2);
@@ -430,10 +454,10 @@ assert.deepEqual(trasPrimeraOleada.partida.nombresJugadores, nombresInicio);
 assert.deepEqual(trasPrimeraOleada.partida.ranas, inicio.partida.ranas);
 
 // Progresión completa: estación 1 (4) → estación 2 (+5) → 3 (+3) → 4 (+4) → 5 (sin apariciones)
-const trasSegundaOleada = finalizarOleada(trasPrimeraOleada.partida, crearAleatorio(8));
+const trasSegundaOleada = finalizarOleadaCompleta(trasPrimeraOleada.partida, crearAleatorio(8));
 assert.equal(trasSegundaOleada.partida.oleada, 3);
 
-const estacion2 = finalizarOleada(trasSegundaOleada.partida, crearAleatorio(9));
+const estacion2 = finalizarOleadaCompleta(trasSegundaOleada.partida, crearAleatorio(9));
 assert.equal(estacion2.partida.estacion, 2);
 assert.equal(estacion2.partida.oleada, 1);
 assert.equal(estacion2.partida.ciguenas.length, 9);
@@ -445,20 +469,20 @@ assert.equal(
 let actual = estacion2.partida;
 let avanceAleatorio = crearAleatorio(10);
 for (let i = 0; i < 2; i += 1) {
-  actual = finalizarOleada(actual, avanceAleatorio).partida;
+  actual = finalizarOleadaCompleta(actual, avanceAleatorio).partida;
 }
 assert.equal(actual.oleada, 3);
 
-const estacion3 = finalizarOleada(actual, avanceAleatorio);
+const estacion3 = finalizarOleadaCompleta(actual, avanceAleatorio);
 assert.equal(estacion3.partida.estacion, 3);
 assert.equal(estacion3.partida.oleada, 1);
 assert.equal(estacion3.partida.ciguenas.length, 12);
 
 actual = estacion3.partida;
 for (let i = 0; i < 2; i += 1) {
-  actual = finalizarOleada(actual, avanceAleatorio).partida;
+  actual = finalizarOleadaCompleta(actual, avanceAleatorio).partida;
 }
-const estacion4 = finalizarOleada(actual, avanceAleatorio);
+const estacion4 = finalizarOleadaCompleta(actual, avanceAleatorio);
 assert.equal(estacion4.partida.estacion, 4);
 assert.equal(estacion4.partida.ciguenas.length, 16);
 assert.equal(MAXIMO_CIGUENAS, 16);
@@ -489,16 +513,16 @@ assert.equal(clavesFinales.size, 16);
 // A partir de la estación 5 no aparecen más cigüeñas pero el juego continúa
 actual = estacion4.partida;
 for (let i = 0; i < 2; i += 1) {
-  actual = finalizarOleada(actual, avanceAleatorio).partida;
+  actual = finalizarOleadaCompleta(actual, avanceAleatorio).partida;
 }
-const estacion5 = finalizarOleada(actual, avanceAleatorio);
+const estacion5 = finalizarOleadaCompleta(actual, avanceAleatorio);
 assert.equal(estacion5.partida.estacion, 5);
 assert.equal(estacion5.partida.oleada, 1);
 assert.equal(estacion5.partida.ciguenas.length, 16);
 assert.equal(estacion5.aviso, null);
 assert.deepEqual(estacion5.partida.nombresJugadores, nombresInicio);
 
-const estacion5Oleada2 = finalizarOleada(estacion5.partida, avanceAleatorio);
+const estacion5Oleada2 = finalizarOleadaCompleta(estacion5.partida, avanceAleatorio);
 assert.equal(estacion5Oleada2.partida.oleada, 2);
 
 // El orden de los tipos robados varía con la semilla
@@ -508,7 +532,7 @@ for (let semilla = 1; semilla <= 8; semilla += 1) {
   let aleatorioEstaciones = crearAleatorio(semilla + 100);
 
   for (let i = 0; i < 12; i += 1) {
-    partidaSemilla = finalizarOleada(partidaSemilla, aleatorioEstaciones).partida;
+    partidaSemilla = finalizarOleadaCompleta(partidaSemilla, aleatorioEstaciones).partida;
   }
 
   assert.equal(partidaSemilla.ciguenas.length, 16);
@@ -559,9 +583,9 @@ assert.equal(saturada.partida.mazoCiguena.length, 14, 'Las cartas no robadas por
 assert.match(saturada.aviso, /Solo han aparecido 2 de 4 cigüeñas/);
 
 let saturadaActual = saturada.partida;
-saturadaActual = finalizarOleada(saturadaActual, crearAleatorio(34)).partida;
-saturadaActual = finalizarOleada(saturadaActual, crearAleatorio(35)).partida;
-const estacion2Saturada = finalizarOleada(saturadaActual, crearAleatorio(36));
+saturadaActual = finalizarOleadaCompleta(saturadaActual, crearAleatorio(34)).partida;
+saturadaActual = finalizarOleadaCompleta(saturadaActual, crearAleatorio(35)).partida;
+const estacion2Saturada = finalizarOleadaCompleta(saturadaActual, crearAleatorio(36));
 assert.equal(estacion2Saturada.partida.estacion, 2);
 assert.equal(estacion2Saturada.partida.ciguenas.length, 2);
 assert.match(estacion2Saturada.aviso, /No quedan casillas de spawn libres/);
@@ -576,7 +600,7 @@ const sinSpawns = crearPartida(mapaSinSpawns, 4, nombresPrueba(4), crearAleatori
 assert.equal(sinSpawns.partida.ciguenas.length, 0);
 assert.equal(sinSpawns.partida.mazoCiguena.length, 16, 'Una colocación fallida no roba cartas');
 assert.match(sinSpawns.aviso, /No quedan casillas de spawn libres/);
-assert.equal(finalizarOleada(sinSpawns.partida, crearAleatorio(42)).partida.oleada, 2);
+assert.equal(finalizarOleadaCompleta(sinSpawns.partida, crearAleatorio(42)).partida.oleada, 2);
 
 // Las casillas de spawn fuera de cualquier cuadrante no se usan
 const mapaFuera = crearMapaPrueba({
@@ -621,7 +645,7 @@ assert.ok(sectoresTierra.every((sector) => sector.casillas === 12), 'Cada sector
 let partidaAvance = inicio.partida;
 let aleatorioAvance = crearAleatorio(81);
 for (let i = 0; i < 12; i += 1) {
-  partidaAvance = finalizarOleada(partidaAvance, aleatorioAvance).partida;
+  partidaAvance = finalizarOleadaCompleta(partidaAvance, aleatorioAvance).partida;
 }
 assert.equal(partidaAvance.estacion, 5);
 assert.equal(partidaAvance.vegetaciones.length, 14);
@@ -785,7 +809,7 @@ assert.match(pocasRanas.avisosRanas[0], /Solo aparecen 2 de 4 ranas/);
 let partidaRanasAvance = conRanasInicio.partida;
 let aleatorioRanasAvance = crearAleatorio(117);
 for (let i = 0; i < 12; i += 1) {
-  partidaRanasAvance = finalizarOleada(partidaRanasAvance, aleatorioRanasAvance).partida;
+  partidaRanasAvance = finalizarOleadaCompleta(partidaRanasAvance, aleatorioRanasAvance).partida;
 }
 assert.equal(partidaRanasAvance.estacion, 5);
 assert.equal(partidaRanasAvance.ranas.length, 4);

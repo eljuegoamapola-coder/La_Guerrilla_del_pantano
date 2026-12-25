@@ -227,6 +227,7 @@ Direcciones de cigüeña (`DIRECCIONES_CIGUENA`, en el mismo archivo):
   mazoCiguena,      // string[]: tipos de las cartas que quedan por robar (la primera es la superior)
   ranas,            // Rana[] (una por jugador, colocadas al iniciar la partida)
   vegetaciones,     // Vegetacion[] (colocadas al iniciar la partida)
+  turnoJugador,     // número de jugador (1..N) al que le toca mover su rana, o null si ya han movido todos
 }
 
 // Ciguena
@@ -246,9 +247,9 @@ Direcciones de cigüeña (`DIRECCIONES_CIGUENA`, en el mismo archivo):
 {
   id,            // texto con prefijo «rana-»
   jugador,       // número de jugador (1-based, posición en nombresJugadores)
-  x,             // columna de la casilla de nenúfar
-  y,             // fila de la casilla de nenúfar
-  sector,        // número de cuadrante (posición en mapa.cuadrantes, empezando en 1)
+  x,             // columna de la casilla actual
+  y,             // fila de la casilla actual
+  sector,        // número de cuadrante de la casilla actual (posición en mapa.cuadrantes + 1), o null si está fuera de todo cuadrante
 }
 
 // Vegetacion
@@ -262,18 +263,18 @@ Direcciones de cigüeña (`DIRECCIONES_CIGUENA`, en el mismo archivo):
 
 - `crearCiguena(datos)` normaliza una cigüeña: genera un `id` con `crearId('ciguena')` si no se proporciona, convierte `x`, `y` y `sector` a número, deja `numeroCasilla` en `null` si no es entero, asigna `estacion: 1` por defecto, guarda `tipo` si existe en el catálogo o `TIPO_CIGUENA_POR_DEFECTO` en caso contrario, y guarda `direccion` si existe en el catálogo de direcciones o `DIRECCION_CIGUENA_POR_DEFECTO` (`'n'`) en caso contrario. `camino` se normaliza como lista de `{x, y}` enteros no negativos (vacía si no se indica).
 - `calcularDireccionCiguena(mapa, x, y)` (en `Script/dominio/reglas/partida.js`) calcula la dirección de aparición: mira hacia dentro del mapa, en contra del borde más cercano de la casilla (`izquierda → 'e'`, `derecha → 'o'`, `arriba → 's'`, `abajo → 'n'`). En los empates gana el eje horizontal y, dentro de él, la izquierda antes que la derecha; después el vertical, arriba antes que abajo. En el centro exacto (cuatro distancias iguales) y en un mapa de 1×1 devuelve `'n'`. No consume números aleatorios.
-- `crearRana(datos)` normaliza una rana: genera un `id` con `crearId('rana')` si no se proporciona y convierte `jugador`, `x`, `y` y `sector` a número.
+- `crearRana(datos)` normaliza una rana: genera un `id` con `crearId('rana')` si no se proporciona, convierte `jugador`, `x` e `y` a número y deja `sector` en el entero positivo indicado o en `null` si falta o no es un entero positivo (rana fuera de todo cuadrante).
 - `crearVegetacion(datos)` normaliza una vegetación: genera un `id` con `crearId('vegetacion')` si no se proporciona y convierte `x`, `y` y `sector` a número.
-- `crearEstadoPartida(datos)` crea una `Partida` con `estacion: 1`, `oleada: 1`, `nombresJugadores` normalizados a partir de `datos.nombresJugadores` y copias superficiales de `ciguenas`, `mazoCiguena`, `ranas` y `vegetaciones` si no se indican otros valores.
+- `crearEstadoPartida(datos)` crea una `Partida` con `estacion: 1`, `oleada: 1`, `nombresJugadores` normalizados a partir de `datos.nombresJugadores`, copias superficiales de `ciguenas`, `mazoCiguena`, `ranas` y `vegetaciones` si no se indican otros valores, y `turnoJugador`: si `datos.turnoJugador` es `undefined`, se calcula con `primerJugadorConRana(ranas, jugadores)` (primer jugador con rana o `null`); si es entero se respeta y si es `null` se deja `null`. El modelo exporta `primerJugadorConRana(ranas, jugadores)` y `siguienteJugadorConRana(ranas, jugadores, jugadorActual)` para el orden de turno (1 → N), saltando jugadores sin rana.
 - `mazoCiguena` guarda solo los ids de tipo de las cartas que quedan; la carta robada desaparece de la lista. `crearPartida` lo inicializa con `crearMazoCiguena(aleatorio)` (ver [modo-juego.md](../mecanicas/modo-juego.md#mazo-de-cigüeñas)).
 - `LONGITUD_MAXIMA_NOMBRE_JUGADOR` vale `24`. `normalizarNombresJugadores(nombres, jugadores)` recorta espacios, limita cada nombre a 24 caracteres, toma exactamente `jugadores` entradas y rellena con `Jugador N` las ausentes o vacías; es una normalización defensiva del modelo.
 - La validación estricta de los nombres está en `Script/dominio/reglas/partida.js`: `validarNombresJugadores(nombres, jugadores)` exige una lista con un nombre no vacío por jugador (se permiten repetidos) y lanza un error descriptivo si falta alguno. `crearPartida(mapa, jugadores, nombres, aleatorio)` la aplica antes de crear la partida y guarda la lista normalizada en `partida.nombresJugadores`.
-- El estado de una partida es inmutable a efectos de las reglas: `crearPartida`, `aparecerCiguena`, `aparecerRanas`, `aparecerVegetaciones`, `planificarCaminosCiguenas`, `moverCiguenas` y `finalizarOleada` devuelven objetos nuevos y no modifican la partida recibida.
-- `finalizarOleada` ejecuta primero los caminos de todas las cigüeñas (`moverCiguenas`), después avanza la oleada o estación (con sus apariciones) y por último recalcula los caminos (`planificarCaminosCiguenas`). `crearPartida` también deja los caminos calculados.
+- El estado de una partida es inmutable a efectos de las reglas: `crearPartida`, `aparecerCiguena`, `aparecerRanas`, `aparecerVegetaciones`, `planificarCaminosCiguenas`, `moverCiguenas`, `moverRana` y `finalizarOleada` devuelven objetos nuevos y no modifican la partida recibida.
+- `finalizarOleada` solo se admite cuando `turnoJugador === null` (todas las ranas han movido); si falta algún turno devuelve `{ ok: false, error, partida }` sin tocar la partida. Si se permite, devuelve `{ ok: true, partida, aviso }`: ejecuta primero los caminos de todas las cigüeñas (`moverCiguenas`), después avanza la oleada o estación (con sus apariciones), reinicia `turnoJugador` al primer jugador con rana y por último recalcula los caminos (`planificarCaminosCiguenas`). `crearPartida` también deja los caminos calculados y `turnoJugador` en el primer jugador con rana.
 - Las posiciones de las cigüeñas son casillas de `mapa.casillasSpawn` situadas dentro de un cuadrante. El número de `sector` coincide con la posición del cuadrante en `mapa.cuadrantes` más uno. La ocupación se comprueba por coordenadas `x,y`, por lo que una casilla nunca puede repetirse aunque las cigüeñas procedan de estaciones distintas.
-- Las posiciones de las ranas son casillas de `mapa.terrenos` iguales a `nenufar` dentro de un cuadrante (aunque tengan marcador de spawn). Su `sector` también es la posición del cuadrante más uno. Nunca se repite casilla entre ranas, hay como máximo una rana por jugador y solo se crean al iniciar la partida.
+- Las ranas se colocan al iniciar la partida en casillas de `mapa.terrenos` iguales a `nenufar` dentro de un cuadrante (aunque tengan marcador de spawn); su `sector` inicial es la posición del cuadrante más uno. Nunca se repite casilla entre ranas, hay como máximo una rana por jugador y solo se crean al iniciar la partida. Después pueden moverse con `moverRana(partida, jugador, x, y)` (en `Script/dominio/reglas/movimientoRana.js`): exige que sea el turno de ese jugador, permite cualquier casilla del mapa salvo las ocupadas por otra rana o por una cigüeña (mover a la propia casilla cuenta como pasar turno), recalcula `sector` con la casilla destino (`null` fuera de todo cuadrante) y avanza `turnoJugador` al siguiente jugador con rana o a `null`. Devuelve `{ ok: true, partida, rana, paso }` o `{ ok: false, error, partida }`. `ranaDelTurno`, `comprobarTurnoRana`, `comprobarOleadaFinalizable` y `calcularSectorRana` completan la API de ese módulo.
 - Las posiciones de las vegetaciones son casillas de `mapa.terrenos` iguales a `tierra` dentro de un cuadrante, sin marcador de spawn (`mapa.casillasSpawn[indice] !== true`). Su `sector` también es la posición del cuadrante más uno. Nunca se repite casilla y solo se crean al iniciar la partida.
-- La tabla de apariciones y la progresión de estaciones y oleadas se describen en [modo-juego.md](../mecanicas/modo-juego.md); el mazo de cigüeñas y la dirección e imagen de cada tipo, la colocación de ranas y de vegetación inicial, en las secciones «Mazo de cigüeñas», «Aparición de ranas» y «Aparición de vegetación» del mismo documento.
+- La tabla de apariciones y la progresión de estaciones y oleadas se describen en [modo-juego.md](../mecanicas/modo-juego.md); el mazo de cigüeñas y la dirección e imagen de cada tipo, el movimiento y la colocación de ranas y la colocación de vegetación inicial, en las secciones «Mazo de cigüeñas», «Movimiento de las ranas», «Aparición de ranas» y «Aparición de vegetación» del mismo documento.
 
 ### Partida sin persistencia y preferencias guardadas
 

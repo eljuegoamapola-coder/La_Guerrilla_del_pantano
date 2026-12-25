@@ -262,7 +262,7 @@ export function crearPreparacionPartida({
       }),
       crear('p', {
         clase: 'formulario__ayuda',
-        texto: 'Al empezar la partida aparece una rana por jugador: cada rana elige un cuadrante al azar con algún nenúfar libre y ocupa uno de sus nenúfares, sin repetir nenúfar. Las ranas permanecen toda la partida.',
+        texto: 'Al empezar la partida aparece una rana por jugador: cada rana elige un cuadrante al azar con algún nenúfar libre y ocupa uno de sus nenúfares, sin repetir nenúfar. Cada oleada, los jugadores mueven su rana en orden de jugador (1 → N) a cualquier casilla libre de otras ranas y cigüeñas; moverla a su propia casilla pasa turno. Cuando todas han movido se habilita Finalizar oleada.',
       }),
       crear('p', {
         clase: 'formulario__ayuda',

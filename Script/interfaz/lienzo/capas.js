@@ -662,6 +662,60 @@ export function dibujarRanas(ctx, ranas, escala) {
 }
 
 /**
+ * Dibuja el resaltado de la rana a la que le toca mover (aro discontinuo
+ * turquesa claro) o de la rana seleccionada para moverla (aro sólido con
+ * fondo turquesa).
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {import('../../dominio/modelo/partida.js').Rana} rana
+ * @param {number} escala
+ * @param {boolean} [seleccionada]
+ */
+export function dibujarResaltadoRana(ctx, rana, escala, seleccionada = false) {
+  if (!rana) {
+    return;
+  }
+
+  const centroX = rana.x * CELDA + CELDA / 2;
+  const centroY = rana.y * CELDA + CELDA / 2;
+
+  ctx.save();
+
+  if (seleccionada) {
+    ctx.beginPath();
+    ctx.arc(centroX, centroY, CELDA * 0.48, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(22, 160, 133, 0.28)';
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(centroX, centroY, CELDA * 0.48, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(8, 34, 28, 0.9)';
+    ctx.lineWidth = 4 / escala;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(centroX, centroY, CELDA * 0.48, 0, Math.PI * 2);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2.2 / escala;
+    ctx.stroke();
+  } else {
+    ctx.beginPath();
+    ctx.arc(centroX, centroY, CELDA * 0.45, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(8, 34, 28, 0.85)';
+    ctx.lineWidth = 3.4 / escala;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(centroX, centroY, CELDA * 0.45, 0, Math.PI * 2);
+    ctx.strokeStyle = '#8ff5e0';
+    ctx.lineWidth = 1.8 / escala;
+    ctx.setLineDash([4.5 / escala, 3.5 / escala]);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+/**
  * Dibuja una vegetación con el respaldo de ficha circular verde sin número
  * cuando no hay imagen disponible.
  * @param {CanvasRenderingContext2D} ctx

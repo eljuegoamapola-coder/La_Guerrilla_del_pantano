@@ -4,14 +4,18 @@
  * - Visión: radio de 3 casillas en los 8 lados (cuadrado 7×7). En esta fase
  *   no hay objetivos ni interacciones: las cigüeñas siempre vuelan hacia
  *   delante en su dirección.
- * - Movimiento: hasta 3 pasos ortogonales (en cruz). Cada paso intenta avanzar
+ * - Movimiento: hasta 3 puntos de movimiento. Cada paso intenta avanzar
  *   recta en la dirección de la cigüeña; si está bloqueado, prueba un paso
  *   lateral por un lado aleatorio y, si también lo está, por el otro.
  * - La dirección no cambia al bordear: la cigüeña retoma su rumbo en el
  *   siguiente paso.
  * - Obstáculos: terreno «Vegetación», fichas de vegetación y otras cigüeñas.
- *   El agua profunda es volable con pasos normales (cruzarla cuesta 2: entrar
- *   y salir); si el turno acaba sobre ella, al siguiente sale y sigue.
+ *   El agua profunda se vuela por zonas: entrar cuesta 1 y salir cuesta 1;
+ *   los pasos entre dos casillas de agua profunda son gratis, así que un lago
+ *   se cruza con 1 + 1 sin recorrerlo casilla por casilla. Si el turno acaba
+ *   sobre agua profunda, la cigüeña queda en la última casilla de agua de su
+ *   rumbo (junto a la orilla si el salto cuesta y no le quedan puntos) y al
+ *   siguiente turno sale y sigue moviéndose.
  * - Bordes: al salir por un borde reaparece por el opuesto en la misma
  *   fila/columna; si esa casilla está bloqueada, en la casilla libre más
  *   cercana de ese borde.
@@ -26,7 +30,7 @@ import {
   esDireccionCiguenaValida,
 } from '../constantes/tiposCiguena.js';
 
-/** Pasos máximos que puede dar una cigüeña en su turno. */
+/** Puntos de movimiento máximos que puede gastar una cigüeña en su turno. */
 export const MOVIMIENTOS_CIGUENA = 3;
 
 /** Radio de visión en casillas en los 8 lados (cuadrado de 7×7). */
@@ -34,6 +38,9 @@ export const VISION_CIGUENA_CASILLAS = 3;
 
 /** Terreno del mapa que bloquea el paso de las cigüeñas. */
 export const TERRENO_OBSTACULO_CIGUENA = 'vegetacion';
+
+/** Terreno de agua profunda: sobrevolarla entre dos casillas de agua es gratis. */
+export const TERRENO_AGUA_PROFUNDA_CIGUENA = 'agua_profunda';
 
 const DELTAS = Object.freeze({
   n: Object.freeze({ x: 0, y: -1 }),
@@ -182,6 +189,37 @@ function intentarPaso(mapa, ocupadas, bloqueadas, x, y, direccion) {
 }
 
 /**
+ * Comprueba si una casilla del mapa es de agua profunda.
+ * @param {import('../modelo/mapa.js').DocumentoMapa} mapa
+ * @param {number} x
+ * @param {number} y
+ * @returns {boolean}
+ */
+function esAguaProfunda(mapa, x, y) {
+  return (
+    x >= 0 &&
+    y >= 0 &&
+    x < mapa.ancho &&
+    y < mapa.alto &&
+    mapa.terrenos[y * mapa.ancho + x] === TERRENO_AGUA_PROFUNDA_CIGUENA
+  );
+}
+
+/**
+ * Coste en puntos de movimiento de un paso ya validado: 0 solo si origen y
+ * destino son agua profunda (sobrevolar el lago); 1 en cualquier otro caso
+ * (entrar, salir o pisar cualquier otro terreno).
+ * @param {import('../modelo/mapa.js').DocumentoMapa} mapa
+ * @param {number} x
+ * @param {number} y
+ * @param {{x:number, y:number}} destino
+ * @returns {0|1}
+ */
+function costePaso(mapa, x, y, destino) {
+  return esAguaProfunda(mapa, x, y) && esAguaProfunda(mapa, destino.x, destino.y) ? 0 : 1;
+}
+
+/**
  * Simula el recorrido de una cigüeña durante un turno.
  * @param {import('../modelo/mapa.js').DocumentoMapa} mapa
  * @param {{x:number, y:number, direccion:string}} ciguena
@@ -197,19 +235,32 @@ function simularCamino(mapa, ciguena, ocupadas, bloqueadas, aleatorio) {
   const camino = [];
   let x = ciguena.x;
   let y = ciguena.y;
+  let puntos = MOVIMIENTOS_CIGUENA;
 
-  for (let paso = 0; paso < MOVIMIENTOS_CIGUENA; paso += 1) {
+  // Tope de seguridad para mapas degenerados (toda una línea de agua): evita
+  // que el sobrevuelo gratuito dé vueltas sin fin.
+  const topeSobrevuelo = Math.max(1, mapa.ancho, mapa.alto);
+  let sobrevuelos = 0;
+
+  // Sobre el agua profunda se puede seguir avanzando gratis aunque no queden
+  // puntos: así se alcanza la orilla lejana antes de pasar el turno.
+  while (puntos > 0 || esAguaProfunda(mapa, x, y)) {
     let destino = intentarPaso(mapa, ocupadas, bloqueadas, x, y, direccion);
 
-    if (!destino) {
+    if (destino) {
+      if (costePaso(mapa, x, y, destino) > puntos) {
+        break;
+      }
+    } else {
       const izquierda = GIRO_IZQUIERDA[direccion];
       const derecha = GIRO_DERECHA[direccion];
       const orden = aleatorio() < 0.5 ? [izquierda, derecha] : [derecha, izquierda];
 
       for (const lateral of orden) {
-        destino = intentarPaso(mapa, ocupadas, bloqueadas, x, y, lateral);
+        const candidato = intentarPaso(mapa, ocupadas, bloqueadas, x, y, lateral);
 
-        if (destino) {
+        if (candidato && costePaso(mapa, x, y, candidato) <= puntos) {
+          destino = candidato;
           break;
         }
       }
@@ -217,6 +268,19 @@ function simularCamino(mapa, ciguena, ocupadas, bloqueadas, aleatorio) {
 
     if (!destino) {
       break;
+    }
+
+    const coste = costePaso(mapa, x, y, destino);
+
+    if (coste === 0) {
+      if (sobrevuelos >= topeSobrevuelo) {
+        break;
+      }
+
+      sobrevuelos += 1;
+    } else {
+      sobrevuelos = 0;
+      puntos -= coste;
     }
 
     x = destino.x;

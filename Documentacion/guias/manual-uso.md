@@ -184,7 +184,7 @@ La exportación se puede hacer con errores tras confirmar, pero la plantilla no 
 
 ## 11. Jugar una partida
 
-Esta primera fase del modo juego cubre la **selección de mapa, las estaciones, las oleadas, las apariciones y el movimiento común de las cigüeñas, la vegetación inicial y los ajustes de vista**. Todavía no incluye fichas de jugadores ni el movimiento de las ranas, y las reglas propias de cada tipo de cigüeña llegarán más adelante.
+Esta fase del modo juego cubre la **selección de mapa, las estaciones, las oleadas, las apariciones y el movimiento común de las cigüeñas, el movimiento de las ranas de los jugadores en orden de turno, la vegetación inicial y los ajustes de vista**. Todavía no incluye interacciones de las ranas con cigüeñas o vegetación ni el resto de fichas y turnos, y las reglas propias de cada tipo de cigüeña llegarán más adelante.
 
 ### Elegir mapa
 
@@ -222,7 +222,7 @@ El máximo de cigüeñas en el mapa es 16. A partir de la estación 5 no aparece
 
 Al empezar la partida se baraja un **mazo de 16 cartas de cigüeña** con la composición del resumen anterior. Cada cigüeña que aparece roba la carta superior y no se repone: su tipo es el de esa carta, y las probabilidades de cada tipo cambian conforme salen cartas. Una partida completa reparte las 16 cartas y agota el mazo; si el mapa se queda sin casillas de spawn, las cartas sobrantes se quedan sin robar.
 
-Al empezar la partida aparece una **rana por jugador**. Cada rana elige un cuadrante al azar entre los que tienen algún nenúfar libre y ocupa un nenúfar libre de ese cuadrante, sin repetir nenúfar; el orden de aparición de los jugadores también es aleatorio. En la plantilla de ejemplo hay 8 nenúfares dentro de cuadrantes (4, 1, 0 y 3), así que caben todas las ranas de 2 a 8 jugadores. Si un mapa tiene menos nenúfares que jugadores, aparecen las que caben y se muestra un aviso. Las ranas permanecen en el mapa durante toda la partida.
+Al empezar la partida aparece una **rana por jugador**. Cada rana elige un cuadrante al azar entre los que tienen algún nenúfar libre y ocupa un nenúfar libre de ese cuadrante, sin repetir nenúfar; el orden de aparición de los jugadores también es aleatorio, pero el orden de turno para moverlas es siempre el número de jugador (1 → N). En la plantilla de ejemplo hay 8 nenúfares dentro de cuadrantes (4, 1, 0 y 3), así que caben todas las ranas de 2 a 8 jugadores. Si un mapa tiene menos nenúfares que jugadores, aparecen las que caben y se muestra un aviso; los jugadores sin rana se saltan en el turno.
 
 Al empezar la partida también se coloca la **vegetación inicial**: 3 fichas en cada sector impar y 4 en cada sector par, sobre casillas de tierra sin marcador de spawn. Con 4 cuadrantes son 14 vegetaciones. La vegetación no vuelve a aparecer al avanzar las oleadas y tanto sus fichas como las casillas de terreno «Vegetación» son obstáculo para el movimiento de las cigüeñas.
 
@@ -230,9 +230,20 @@ Al empezar la partida también se coloca la **vegetación inicial**: 3 fichas en
 
 - Cada estación tiene **3 oleadas**.
 - Al empezar la partida y al empezar cada estación nueva aparecen cigüeñas.
-- El panel derecho muestra la sección **Jugadores** con su contador y la lista numerada de nombres, la **estación**, la **oleada** (por ejemplo `2 / 3`), el resumen `Cigüeñas en el mapa: N / 16 · Ranas: K / J · Vegetación: M`, la sección **Ranas en el mapa** con su contador `K / J` y la lista en orden de aparición (número y nombre del jugador y `Sector N`), la sección **Cigüeñas en el mapa** con el total, la línea **Mazo restante** (cartas que quedan por tipo o «agotado») y la lista de cigüeñas con su número, tipo, dirección (`Mirando N/E/S/O`), sector, casilla de spawn y estación en que apareció, además de la sección **Vegetación en el mapa** con su contador y la lista de vegetaciones con su sector.
-- Las cigüeñas se dibujan con la imagen de su tipo (triángulo con el color y el dibujo de cada tipo: Reproductora, Territorial, Hambrienta, Cazadora y Merodeadora), sin número encima y ajustada a la celda. El triángulo apunta hacia dentro del mapa: las del lado izquierdo miran a la derecha, las del derecho a la izquierda, las de arriba hacia abajo y las de abajo hacia arriba; en empates y esquinas mira el borde más cercano con prioridad horizontal, y en el centro exacto al norte. Las ranas se dibujan como fichas circulares turquesa con el número de su jugador; la vegetación, con su imagen `Recurso/imagenes/Mapa/vegetacion.png` ajustada a la celda sin número (y una ficha verde de respaldo mientras carga).
-- El botón **Finalizar oleada** está siempre disponible en esta fase. Al pulsarlo primero se mueven todas las cigüeñas y después se pasa a la siguiente oleada; al terminar la oleada 3 empieza la estación siguiente y se sortean sus cigüeñas.
+- El panel derecho muestra la sección **Jugadores** con su contador y la lista numerada de nombres (cada fila indica `Mueve ahora`, `Ya ha movido`, `En espera` o `Sin rana`, y la del turno se resalta), la **estación**, la **oleada** (por ejemplo `2 / 3`), el resumen `Cigüeñas en el mapa: N / 16 · Ranas: K / J · Vegetación: M`, el indicador **Turno de las ranas** con el jugador al que le toca mover, la sección **Ranas en el mapa** con su contador `K / J` y la lista en orden de aparición (número y nombre del jugador y su sector actual `Sector N` o `Sin sector`; la rana del turno se resalta con `Mueve ahora`), la sección **Cigüeñas en el mapa** con el total, la línea **Mazo restante** (cartas que quedan por tipo o «agotado») y la lista de cigüeñas con su número, tipo, dirección (`Mirando N/E/S/O`), sector, casilla de spawn y estación en que apareció, además de la sección **Vegetación en el mapa** con su contador y la lista de vegetaciones con su sector.
+- Las cigüeñas se dibujan con la imagen de su tipo (triángulo con el color y el dibujo de cada tipo: Reproductora, Territorial, Hambrienta, Cazadora y Merodeadora), sin número encima y ajustada a la celda. El triángulo apunta hacia dentro del mapa: las del lado izquierdo miran a la derecha, las del derecho a la izquierda, las de arriba hacia abajo y las de abajo hacia arriba; en empates y esquinas mira el borde más cercano con prioridad horizontal, y en el centro exacto al norte. Las ranas se dibujan como fichas circulares turquesa con el número de su jugador; la rana del turno lleva un aro discontinuo turquesa claro y la seleccionada un aro sólido. La vegetación se dibuja con su imagen `Recurso/imagenes/Mapa/vegetacion.png` ajustada a la celda sin número (y una ficha verde de respaldo mientras carga).
+- El botón **Finalizar oleada** se habilita cuando todas las ranas han movido en la oleada (o si no hay ranas en el mapa). Al pulsarlo primero se mueven todas las cigüeñas, después se pasa a la siguiente oleada y el turno de las ranas vuelve al jugador 1 (o al primer jugador con rana); al terminar la oleada 3 empieza la estación siguiente y se sortean sus cigüeñas.
+
+### Movimiento de las ranas
+
+Cada jugador mueve su rana una vez por oleada, en orden de número de jugador (1 → 2 → … → N). Los jugadores sin rana se saltan.
+
+1. Pulsa (clic sin arrastrar) sobre la **rana del turno** (la que lleva el aro discontinuo). Se selecciona y se muestra un aviso; la ranas de otros jugadores no se pueden seleccionar.
+2. Pulsa una **casilla destino** para moverla allí. Vale cualquier casilla del mapa salvo las ocupadas por otra rana o por una cigüeña (también valen vegetación, agua o nenúfares). Si el destino no es válido se muestra el aviso y la rana sigue seleccionada para probar otra casilla.
+3. Para **pasar turno** sin mover la rana, pulsa su propia casilla.
+4. Pulsa `Esc` para cancelar la selección.
+
+Al moverse, la rana cambia de sector si cruza de cuadrante y el panel muestra su sector actual (`Sin sector` si queda fuera de todos los cuadrantes). Cuando el último jugador con rana ha movido se muestra «Todas las ranas han movido: ya puedes pulsar Finalizar oleada.» y el botón se habilita. Arrastrar sobre el mapa sigue desplazando la vista; un arrastre no cuenta como clic.
 
 ### Movimiento de las cigüeñas
 
@@ -240,10 +251,10 @@ Cada cigüeña muestra en el mapa una **previsualización** de su próximo movim
 
 - Cada cigüeña da hasta **3 pasos en cruz** intentando avanzar recta en la dirección en la que mira. Si tiene un obstáculo delante, intenta rodearlo con un paso lateral por un lado (elegido al azar); si tampoco puede, prueba el otro lado; si ambos están bloqueados, se queda quieta ese turno.
 - Son obstáculo las casillas de terreno **Vegetación**, las **fichas de vegetación** y las demás **cigüeñas** (dos cigüeñas nunca comparten casilla).
-- El **agua profunda** se puede volar: cruzarla cuesta 2 movimientos. Si el turno termina sobre agua profunda, la cigüeña queda en mitad del agua y en el siguiente turno sale hacia delante y sigue moviéndose.
+- El **agua profunda** se vuela por zonas: entrar cuesta 1 movimiento y salir cuesta 1; las casillas de agua profunda seguidas se sobrevuelan gratis, así que un lago de cualquier tamaño se cruza con 2 movimientos. Si el turno termina sobre agua profunda, la cigüeña se desliza hasta la orilla lejana y en el siguiente turno sale y sigue moviéndose.
 - Si una cigüeña sale por un **borde del mapa**, reaparece por el borde contrario en la misma fila o columna; si esa casilla está ocupada, aparece en la casilla libre más cercana de ese borde.
 - En esta fase las cigüeñas no tienen objetivos: no persiguen ranas, nidos ni vegetación ni se detienen a interactuar. La visión de 3 casillas en los 8 lados queda reservada para las reglas de cada tipo.
-- El movimiento de las ranas de los jugadores llegará en fases posteriores.
+- Las cigüeñas pueden terminar su movimiento sobre la casilla de una rana (la sobrevuelan); las ranas no pueden moverse a una casilla ocupada por una cigüeña. Las interacciones entre ambas quedan para fases posteriores.
 
 ### Cómo aparecen las cigüeñas
 
@@ -313,3 +324,6 @@ El mapa puede no tener cuadrantes o casillas de spawn suficientes dentro de ello
 
 **En el modo juego no aparecen ranas o aparecen menos de las previstas.**
 El mapa puede no tener nenúfares dentro de cuadrantes o tener menos nenúfares que jugadores. Revisa el dato **Nenúfares** y los avisos del paso **Preparar partida**; si hace falta, vuelve al editor para pintar nenúfares dentro de cuadrantes o reducir el número de jugadores.
+
+**No se puede mover una rana o **Finalizar oleada** está deshabilitado.**
+Solo puede mover la rana del jugador que marca **Turno de las ranas**. Una rana no puede ir a una casilla ocupada por otra rana o por una cigüeña; si el destino está libre y aun así no se mueve, pulsa primero su rana para seleccionarla. **Finalizar oleada** se habilita cuando todos los jugadores con rana han movido (o pasado turno) en la oleada.

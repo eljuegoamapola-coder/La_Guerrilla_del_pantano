@@ -22,13 +22,15 @@
  *   spawn. La vegetación es solo visual en esta fase (pero las fichas son
  *   obstáculo para el movimiento de las cigüeñas).
  * - Al finalizar la oleada, antes de avanzar, todas las cigüeñas ejecutan su
- *   movimiento común (ver `movimientoCiguena.js`). Después se recalculan los
- *   caminos de la previsualización. El movimiento de los jugadores y sus
- *   ranas llegará más adelante.
+ *   movimiento común (ver `movimientoCiguena.js`) y se recalculan los caminos
+ *   de la previsualización. Solo se puede finalizar cuando todas las ranas han
+ *   movido en la oleada (ver `movimientoRana.js`); al hacerlo, el turno de las
+ *   ranas vuelve al primer jugador con rana para la oleada siguiente.
  */
 
 import { crearIndiceCuadrantes } from './cuadrantes.js';
 import { moverCiguenas, planificarCaminosCiguenas } from './movimientoCiguena.js';
+import { comprobarOleadaFinalizable } from './movimientoRana.js';
 import {
   DIRECCION_CIGUENA_POR_DEFECTO,
   MAZO_CIGUENA,
@@ -39,6 +41,7 @@ import {
   crearRana,
   crearVegetacion,
   normalizarNombresJugadores,
+  primerJugadorConRana,
 } from '../modelo/partida.js';
 
 export const JUGADORES_MINIMO = 2;
@@ -655,8 +658,12 @@ export function crearPartida(mapa, jugadores, nombres, aleatorio = Math.random) 
     mazoCiguena: crearMazoCiguena(aleatorio),
   });
   const { partida: conRanas, avisos: avisosRanas } = aparecerRanas(base, aleatorio);
+  const conTurno = {
+    ...conRanas,
+    turnoJugador: primerJugadorConRana(conRanas.ranas, conRanas.jugadores),
+  };
   const { partida: conVegetacion, avisos: avisosVegetacion } = aparecerVegetaciones(
-    conRanas,
+    conTurno,
     aleatorio,
   );
 
@@ -670,34 +677,51 @@ export function crearPartida(mapa, jugadores, nombres, aleatorio = Math.random) 
 }
 
 /**
- * Finaliza la oleada actual.
+ * Finaliza la oleada actual. Solo se permite cuando todos los jugadores con
+ * rana ya han movido su rana en la oleada (turnoJugador es null).
  * - Primero todas las cigüeñas ejecutan su movimiento planificado.
  * - Si quedan oleadas en la estación, avanza a la siguiente.
  * - Si era la última oleada, empieza la estación siguiente y aparecen sus
  *   cigüeñas (ninguna a partir de la estación 5).
+ * - El turno de las ranas vuelve al primer jugador con rana.
  * - Al final se recalculan los caminos para la siguiente previsualización.
  * @param {import('../modelo/partida.js').Partida} partida
  * @param {()=>number} [aleatorio]
- * @returns {{partida:import('../modelo/partida.js').Partida, aviso:string|null}}
+ * @returns {{ok:true, partida:import('../modelo/partida.js').Partida, aviso:string|null}|{ok:false, error:string, partida:import('../modelo/partida.js').Partida}}
  */
 export function finalizarOleada(partida, aleatorio = Math.random) {
+  const turno = comprobarOleadaFinalizable(partida);
+
+  if (!turno.ok) {
+    return { ok: false, error: turno.error, partida };
+  }
+
   const movida = moverCiguenas(partida);
+  const reiniciarTurno = (nueva) => ({
+    ...nueva,
+    turnoJugador: primerJugadorConRana(nueva.ranas, nueva.jugadores),
+  });
 
   if (partida.oleada < OLEADAS_POR_ESTACION) {
     return {
-      partida: planificarCaminosCiguenas({ ...movida, oleada: partida.oleada + 1 }, aleatorio),
+      ok: true,
+      partida: planificarCaminosCiguenas(
+        reiniciarTurno({ ...movida, oleada: partida.oleada + 1 }),
+        aleatorio,
+      ),
       aviso: null,
     };
   }
 
-  const base = {
+  const base = reiniciarTurno({
     ...movida,
     estacion: partida.estacion + 1,
     oleada: 1,
-  };
+  });
   const { partida: trasApariciones, aviso } = aparecerEnEstacionActual(base, aleatorio);
 
   return {
+    ok: true,
     partida: planificarCaminosCiguenas(trasApariciones, aleatorio),
     aviso,
   };
